@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
 import backIcon from '@/assets/icons/back.svg?url';
 import closeIcon from '@/assets/icons/close.svg?url';
+import folderUpIcon from '@/assets/icons/folder-up.svg?url';
 import homeIcon from '@/assets/icons/home.svg?url';
 import folderIcon from '@/assets/icons/thumbnail-folder.svg?url';
 import fileIcon from '@/assets/icons/thumbnail-file.svg?url';
@@ -40,7 +41,9 @@ const extensions = (query.get('extensions') ?? '')
   .split(',')
   .filter((extension) => /^\.[a-z0-9]{1,10}$/i.test(extension));
 const directory = query.get('directory');
+const VISITS_KEPT = 50;
 const path = ref('/');
+const visited = ref<string[]>([]);
 const entries = ref<FileEntry[]>([]);
 const selected = ref<FileEntry[]>([]);
 const loading = ref(false);
@@ -121,13 +124,27 @@ async function loadEntries(
   }
 }
 
-async function openFolder(nextPath: string) {
+/** Opens a folder. A move to another folder is remembered for the back button. */
+async function openFolder(nextPath: string, remember = true) {
+  const from = path.value;
   searchQuery.value = '';
   await loadEntries(
     () => listDirectory(nextPath),
     (reason) => messageOf(reason, t.value.loadFailed),
     nextPath,
   );
+  if (remember && from !== nextPath && path.value === nextPath) {
+    visited.value = [...visited.value, from].slice(-VISITS_KEPT);
+  }
+}
+
+function goBack() {
+  const previous = visited.value.at(-1);
+  if (previous === undefined) {
+    return;
+  }
+  visited.value = visited.value.slice(0, -1);
+  void openFolder(previous, false);
 }
 
 async function search() {
@@ -207,7 +224,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 
 onMounted(() => {
   window.addEventListener('keydown', onKeydown);
-  void openFolder(directory?.startsWith('/') ? directory : '/');
+  void openFolder(directory?.startsWith('/') ? directory : '/', false);
   // Without volume names the disks keep their ids.
   listVolumes()
     .then((found) => (volumes.value = found))
@@ -238,10 +255,22 @@ onMounted(() => {
           type="button"
           :aria-label="t.back"
           :title="t.back"
-          :disabled="path === '/' || loading"
-          @click="openFolder(parentPath)"
+          :disabled="!visited.length || loading"
+          data-testid="file_picker_back"
+          @click="goBack"
         >
           <img class="icon_asset" :src="backIcon" alt="" aria-hidden="true" />
+        </button>
+        <button
+          class="icon_button"
+          type="button"
+          :aria-label="t.parentFolder"
+          :title="t.parentFolder"
+          :disabled="path === '/' || loading"
+          data-testid="file_picker_up"
+          @click="openFolder(parentPath)"
+        >
+          <img class="icon_asset" :src="folderUpIcon" alt="" aria-hidden="true" />
         </button>
         <button
           class="icon_button"

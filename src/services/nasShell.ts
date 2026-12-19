@@ -13,6 +13,35 @@ export function notifyNasShell(
   return shell.notify(title, message, tone);
 }
 
+const IMAGE_VIEWER = 'nas-picture-manager';
+
+/** The formats the image application opens. */
+const IMAGE_EXTENSIONS = new Set([
+  'png',
+  'jpg',
+  'jpeg',
+  'webp',
+  'gif',
+  'bmp',
+  'tif',
+  'tiff',
+  'ico',
+]);
+
+export function isViewableImage(name: string): boolean {
+  const extension = name.split('.').slice(1).at(-1) ?? '';
+  return IMAGE_EXTENSIONS.has(extension.toLowerCase());
+}
+
+/** Opens an image in its application. Returns false when the launcher cannot be asked to. */
+export function openImage(path: string): boolean {
+  try {
+    return shell.openApp(IMAGE_VIEWER, `?${new URLSearchParams({ path })}`);
+  } catch {
+    return false;
+  }
+}
+
 /** Asks the launcher for a desktop shortcut to a folder. */
 export async function requestFolderShortcut(
   path: string,

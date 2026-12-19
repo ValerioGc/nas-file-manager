@@ -538,3 +538,51 @@ test('hides from the menu, filters hidden files and unhides from details without
     }
   }
 });
+
+for (const width of [1280, 900]) {
+  test(`opens an image in its application with a double click, ${width} pixels wide`, async ({
+    page,
+  }) => {
+    const path = `Documents/e2e-image-${width}.png`;
+    await page.setViewportSize({ width, height: 720 });
+    await page.request.post(`/api/uploads?path=${encodeURIComponent(path)}`, {
+      data: Buffer.from('image'),
+    });
+    try {
+      await page.goto('/');
+      await page.evaluate(() => {
+        const opened: unknown[] = [];
+        Object.assign(window, { opened });
+        window.addEventListener('message', (event) => {
+          if (event.data?.type === 'open') {
+            opened.push(event.data);
+          }
+        });
+        const frame = document.createElement('iframe');
+        frame.id = 'launcher-image-test';
+        frame.src = '/?path=%2FDocuments';
+        frame.style.cssText = 'position:fixed;inset:0;z-index:9999;width:100%;height:100%;border:0';
+        document.body.append(frame);
+      });
+      const frame = page.frameLocator('#launcher-image-test');
+      const row = frame.locator('.file_row').filter({ hasText: `e2e-image-${width}` });
+      await row.dblclick({ delay: 40 });
+      await expect
+        .poll(() => page.evaluate(() => (window as unknown as { opened: unknown[] }).opened))
+        .toEqual([
+          {
+            nas: 1,
+            type: 'open',
+            app: 'nas-picture-manager',
+            location: `?${new URLSearchParams({ path: `/${path}` })}`,
+          },
+        ]);
+      if (width < 1100) {
+        await row.click();
+        await expect(frame.locator('.file_details_modal')).toBeVisible();
+      }
+    } finally {
+      await page.request.delete(`/api/files?path=${encodeURIComponent(path)}`);
+    }
+  });
+}

@@ -109,6 +109,51 @@ it('filters image files, starts in the requested folder and navigates with bread
   wrapper.unmount();
 });
 
+it('goes back to the folder visited before and up to the parent folder', async () => {
+  window.history.replaceState({}, '', '/?nasPicker=token&directory=/photos');
+  const folderEntry = (name: string, path: string): FileEntry => ({
+    name,
+    path,
+    kind: 'folder',
+    size: null,
+    modified: null,
+  });
+  vi.mocked(listDirectory).mockImplementation(async (path) =>
+    path === '/photos' ? [folderEntry('trip', '/photos/trip')] : [],
+  );
+  const wrapper = mount(FilePickerView);
+  await flushPromises();
+  const back = () => wrapper.get('[data-testid="file_picker_back"]');
+  const up = () => wrapper.get('[data-testid="file_picker_up"]');
+
+  expect(back().attributes('disabled')).toBeDefined();
+  expect(up().attributes('aria-label')).toBe('Parent folder');
+  expect(up().attributes('disabled')).toBeUndefined();
+
+  await wrapper.get('.file_picker_list button').trigger('click');
+  await flushPromises();
+  expect(listDirectory).toHaveBeenLastCalledWith('/photos/trip');
+  await wrapper.get('[data-testid="file_picker_home"]').trigger('click');
+  await flushPromises();
+  expect(up().attributes('disabled')).toBeDefined();
+
+  await back().trigger('click');
+  await flushPromises();
+  expect(listDirectory).toHaveBeenLastCalledWith('/photos/trip');
+  await up().trigger('click');
+  await flushPromises();
+  expect(listDirectory).toHaveBeenLastCalledWith('/photos');
+
+  await back().trigger('click');
+  await flushPromises();
+  expect(listDirectory).toHaveBeenLastCalledWith('/photos/trip');
+  await back().trigger('click');
+  await flushPromises();
+  expect(listDirectory).toHaveBeenLastCalledWith('/photos');
+  expect(back().attributes('disabled')).toBeDefined();
+  wrapper.unmount();
+});
+
 it('searches the NAS with the same file filter and clears search when browsing a folder', async () => {
   window.history.replaceState({}, '', '/?nasPicker=token&extensions=.pdf');
   vi.mocked(listDirectory).mockResolvedValue([]);
@@ -165,7 +210,7 @@ it('selects several files, goes back to the parent folder and cancels', async ()
   await firstButton.trigger('click');
   expect(firstButton.attributes('aria-pressed')).toBe('false');
   expect(secondButton.attributes('aria-pressed')).toBe('true');
-  await wrapper.find('.file_picker_toolbar button').trigger('click');
+  await wrapper.get('[data-testid="file_picker_up"]').trigger('click');
   await flushPromises();
   expect(listDirectory).toHaveBeenLastCalledWith('/');
   expect(wrapper.get('nav').text()).toBe('/');

@@ -25,10 +25,7 @@ const { isMobileSidebar, openSettings, openSidebar, selectedFolderName } =
       >
         <img class="icon_asset" :src="menuIcon" alt="" aria-hidden="true" />
       </button>
-      <div class="workspace_heading">
-        <p class="eyebrow">{{ t.allFiles }}</p>
-        <h1>{{ selectedFolderName }}</h1>
-      </div>
+      <h1 class="workspace_heading">{{ selectedFolderName }}</h1>
 
       <button
         class="icon_button web_settings_button"
@@ -68,15 +65,6 @@ const { isMobileSidebar, openSettings, openSidebar, selectedFolderName } =
 .workspace_heading {
   min-width: 0;
   flex: 1;
-
-  .eyebrow {
-    margin: 0 0 5px;
-    color: var(--muted);
-    font-size: 10px;
-    font-weight: 750;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-  }
 }
 
 .header_menu_button {

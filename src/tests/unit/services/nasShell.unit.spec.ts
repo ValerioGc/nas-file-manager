@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { notifyNasShell, requestFolderShortcut, sendPickedFiles } from '@/services/nasShell';
+import {
+  isViewableImage,
+  notifyNasShell,
+  openImage,
+  requestFolderShortcut,
+  sendPickedFiles,
+} from '@/services/nasShell';
 
 let originalParent: PropertyDescriptor | undefined;
 let parent: { postMessage: ReturnType<typeof vi.fn> };
@@ -50,6 +56,27 @@ it('notifies and answers the picker of another application on the current origin
   ]);
 });
 
+it('asks for the image application with the path of the image', () => {
+  expect(['a.png', 'a.b.JPEG', 'a.txt', 'png', '.hidden'].map(isViewableImage)).toEqual([
+    true,
+    true,
+    false,
+    false,
+    false,
+  ]);
+  expect(openImage('/disk/Sea & sun.jpg')).toBe(true);
+  expect(parent.postMessage).toHaveBeenCalledWith(
+    {
+      nas: 1,
+      type: 'open',
+      app: 'nas-picture-manager',
+      location: '?path=%2Fdisk%2FSea+%26+sun.jpg',
+    },
+    window.location.origin,
+  );
+  expect(openImage(`/${'a'.repeat(2048)}`)).toBe(false);
+});
+
 it('resolves a shortcut only after a matching shell reply, and says why it failed', async () => {
   const added = requestFolderShortcut('/docs', 'Docs');
   const request = parent.postMessage.mock.calls[0]![0];
@@ -76,5 +103,6 @@ it('resolves a shortcut only after a matching shell reply, and says why it faile
 it('cannot reach a launcher outside the frame', async () => {
   Object.defineProperty(window, 'parent', { configurable: true, value: window });
   expect(notifyNasShell('Done')).toBe(false);
+  expect(openImage('/a.png')).toBe(false);
   await expect(requestFolderShortcut('/docs', 'Docs')).resolves.toMatchObject({ success: false });
 });

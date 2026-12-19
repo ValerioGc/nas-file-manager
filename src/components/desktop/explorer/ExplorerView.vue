@@ -1,6 +1,6 @@
 <script setup lang="ts">
 
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import BaseModal from '@/components/common/BaseModal.vue';
 import ActionMenu from '@/components/desktop/header/ActionMenu.vue';
 import chevronLeftIcon from '@/assets/icons/chevron-left.svg?url';
@@ -44,6 +44,22 @@ watch([files, isListLoading], () => {
 });
 
 const isDetailsCollapsed = ref(true);
+
+/** Longest time between the two clicks of a double click. */
+const DOUBLE_CLICK_MS = 350;
+
+// On a narrow window the details cover the list, so they wait until no second click can follow.
+const detailsReady = ref(false);
+let detailsTimer: ReturnType<typeof setTimeout> | undefined;
+watch(selectedFiles, (files) => {
+  clearTimeout(detailsTimer);
+  detailsReady.value = detailsReady.value && files.length > 0;
+  if (files.length > 0) {
+    detailsTimer = setTimeout(() => (detailsReady.value = true), DOUBLE_CLICK_MS);
+  }
+});
+
+onBeforeUnmount(() => clearTimeout(detailsTimer));
 
 function handleFileSelect(files: FileEntry[]) {
   selectedFiles.value = files;
@@ -122,7 +138,7 @@ function expandDetails() {
   </div>
 
   <BaseModal
-    :open="details && selectedFiles.length > 0 && isNarrowDesktop"
+    :open="details && detailsReady && isNarrowDesktop"
     :aria-label="t.details"
     content-class="file_details_modal"
     @close="clearSelection"

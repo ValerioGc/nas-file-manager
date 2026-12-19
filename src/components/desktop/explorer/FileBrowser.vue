@@ -1,7 +1,6 @@
 <script setup lang="ts">
 
 import { computed, ref } from 'vue';
-import chevronRightIcon from '@/assets/icons/chevron-right.svg?url';
 import moreIcon from '@/assets/icons/more.svg?url';
 import searchIcon from '@/assets/icons/search.svg?url';
 import shareIcon from '@/assets/icons/share.svg?url';
@@ -28,7 +27,7 @@ import { useFavorites } from '@/composables/useFavorites';
 import { useI18n } from '@/i18n';
 import { nasContextActive } from '@/composables/useNasLauncherContext';
 import { formatModified } from '@/services/filesystem';
-import { requestFolderShortcut } from '@/services/nasShell';
+import { isViewableImage, openImage, requestFolderShortcut } from '@/services/nasShell';
 import { reportSuccess } from '@/services/notices';
 import type { ContextAction } from '@/types/actions';
 import type { FileEntry } from '@/types/files';
@@ -54,6 +53,7 @@ const {
   files,
   isComputerRoot,
   isListLoading,
+  isNarrowDesktop,
   moveFilesToDestination,
   navigate,
   openArchive,
@@ -160,12 +160,23 @@ function toggleFileFavorite(file: FileEntry) {
   toggleFavorites([file]);
 }
 
+function viewImage(file: FileEntry) {
+  if (!isViewableImage(file.name)) {
+    return;
+  }
+  shortcutNotice.value = openImage(file.path) ? '' : t.value.imageNotOpened;
+  if (isNarrowDesktop.value) {
+    clearSelection();
+  }
+}
+
 function handleFileDoubleClick(file: FileEntry) {
   if (file.kind === 'archive') {
     void openArchive(file);
     return;
   }
   if (file.kind !== 'folder') {
+    viewImage(file);
     return;
   }
   clearSelection();
@@ -407,7 +418,7 @@ async function handleContextAction(action: ContextAction) {
         :data-testid="`drive_group_${group.kind}`"
       >
         <h2 class="drive_group_title">{{ groupTitles[group.kind] }}</h2>
-        <div class="drive_grid" :class="{ drive_list: viewMode === 'list' }">
+        <div class="drive_grid" data-testid="drive_grid">
           <div
             v-for="file in group.files"
             :key="file.path"
@@ -429,16 +440,6 @@ async function handleContextAction(action: ContextAction) {
                 <strong>{{ getDisplayFileName(file, preferences.showFileExtensions) }}</strong>
                 <small>{{ driveLabels[group.kind] }}</small>
               </span>
-            </button>
-            <button
-              v-if="viewMode === 'list'"
-              class="icon_button"
-              type="button"
-              :aria-label="t.openDrive"
-              :title="t.openDrive"
-              @click="handleFileDoubleClick(file)"
-            >
-              <img class="icon_asset" :src="chevronRightIcon" alt="" />
             </button>
             <button
               class="icon_button"
@@ -767,27 +768,6 @@ async function handleContextAction(action: ContextAction) {
   grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
   gap: 14px;
   align-content: start;
-}
-
-.drive_list {
-  grid-template-columns: minmax(0, 1fr);
-
-  .computer_drive_card {
-    min-height: var(--drive-list-height, 72px);
-    padding: var(--drive-list-padding, 12px 16px);
-  }
-
-  .computer_drive_icon {
-    width: 38px;
-    height: 38px;
-    flex-basis: 38px;
-  }
-
-  .computer_drive_copy {
-    flex: 1;
-    grid-template-columns: minmax(0, 1fr) minmax(100px, 0.5fr);
-    align-items: center;
-  }
 }
 
 .drive_open {

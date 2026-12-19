@@ -463,7 +463,7 @@ it('lists the shared folders and keeps them in step after a change of the files'
   expect(context.breadcrumbs.value).toEqual([{ label: 'Shared', path: '/' }]);
   setLocale('it');
   await flushPromises();
-  expect(context.selectedFolderName.value).toBe('Condivise');
+  expect(context.selectedFolderName.value).toBe('Condivisi');
   setLocale('en');
 
   context.selectNavigation('all-files');

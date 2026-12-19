@@ -8,13 +8,14 @@ import ContextMenu from '@/components/common/ContextMenu.vue';
 import { desktopExplorerContextKey } from '@/composables/useDesktopExplorerContext';
 import { useFavorites } from '@/composables/useFavorites';
 import { clearDraggedFiles } from '@/composables/useFileDragAndDrop';
-import { notifyNasShell, requestFolderShortcut } from '@/services/nasShell';
+import { notifyNasShell, openImage, requestFolderShortcut } from '@/services/nasShell';
 import { nasContextActive } from '@/composables/useNasLauncherContext';
 import { file, folder, archive } from '../../helpers/fixtures';
 import { desktopContext, dataTransfer } from '../../helpers/desktopContext';
 vi.mock('@/services/nasShell', async (original) => ({
   ...(await original<typeof import('@/services/nasShell')>()),
   notifyNasShell: vi.fn(() => false),
+  openImage: vi.fn(() => true),
   requestFolderShortcut: vi.fn(async () => ({ success: true })),
 }));
 beforeEach(() => {
@@ -188,14 +189,38 @@ it('renders loading, empty and grouped NAS volumes', async () => {
   expect(context.navigate).toHaveBeenCalledWith('/device', 'docs');
   const icons = wrapper.findAll('.computer_drive_icon img').map((icon) => icon.attributes('src'));
   expect(new Set(icons).size).toBe(3);
-  expect(wrapper.findAll('.computer_drive_card > button[title="Open drive"]')).toHaveLength(3);
   expect(wrapper.getComponent(ContextMenu).props('drive')).toBe(true);
-  context.viewMode.value = 'grid';
+  for (const view of ['list', 'grid'] as const) {
+    context.viewMode.value = view;
+    await flushPromises();
+    expect(wrapper.findAll('[data-testid="drive_grid"]')).toHaveLength(3);
+    expect(wrapper.findAll('.drive_list')).toHaveLength(0);
+    expect(wrapper.findAll('.file_row')).toHaveLength(0);
+    expect(wrapper.findAll('.computer_drive_card > button[title="Open drive"]')).toHaveLength(0);
+  }
+});
+
+it('opens an image with a double click, and says when it cannot', async () => {
+  const { wrapper, context, entries } = browser();
+  const image = { ...file, name: 'Sea.JPG', path: '/docs/Sea & sun.JPG' };
+  entries.value = [image, file];
   await flushPromises();
-  expect(wrapper.findAll('.computer_drive_card > button[title="Open drive"]')).toHaveLength(0);
+  const rows = () => wrapper.findAll('.file_row');
+  await rows()[1].trigger('dblclick');
+  expect(openImage).not.toHaveBeenCalled();
+  await rows()[0].trigger('dblclick');
+  expect(openImage).toHaveBeenCalledWith(image.path);
+  expect(wrapper.find('output').exists()).toBe(false);
+  expect(wrapper.emitted('select-files')).toBeUndefined();
+  context.isNarrowDesktop.value = true;
+  vi.mocked(openImage).mockReturnValueOnce(false);
+  await rows()[0].trigger('dblclick');
+  expect(wrapper.get('output').text()).toBe('Could not open the image');
+  expect(wrapper.emitted('select-files')?.at(-1)).toEqual([[]]);
 });
 
 it('opens details, applies selection actions and uses a modal on narrow screens', async () => {
+  vi.useFakeTimers();
   const state = desktopContext();
   const wrapper = mount(ExplorerView, {
     global: {
@@ -219,19 +244,27 @@ it('opens details, applies selection actions and uses a modal on narrow screens'
   await flushPromises();
   expect(wrapper.find('.details_expand').exists()).toBe(true);
   state.context.isNarrowDesktop.value = true;
+  await wrapper.getComponent(FileBrowser).vm.$emit('select-files', []);
   wrapper.getComponent(FileBrowser).vm.$emit('select-files', [file]);
-  await flushPromises();
+  await vi.advanceTimersByTimeAsync(100);
+  expect(wrapper.getComponent(BaseModal).props('open')).toBe(false);
+  await vi.advanceTimersByTimeAsync(400);
   expect(wrapper.getComponent(BaseModal).props('open')).toBe(true);
   expect(wrapper.getComponent(FilePreview).props('showActions')).toBe(true);
   wrapper.getComponent(FilePreview).vm.$emit('action', 'rename');
   await flushPromises();
   expect(state.context.fileActions).toHaveBeenLastCalledWith('rename', [file]);
   wrapper.getComponent(FileBrowser).vm.$emit('select-files', [file]);
-  await flushPromises();
+  await vi.advanceTimersByTimeAsync(400);
   wrapper.getComponent(FilePreview).vm.$emit('close');
   await flushPromises();
   expect(wrapper.getComponent(BaseModal).props('open')).toBe(false);
   wrapper.getComponent(BaseModal).vm.$emit('close');
+  wrapper.getComponent(FileBrowser).vm.$emit('select-files', [file]);
+  await flushPromises();
+  wrapper.unmount();
+  expect(vi.getTimerCount()).toBe(0);
+  vi.useRealTimers();
 });
 
 it.each(['report.txt', 'missing.txt'])('resolves a requested selection: %s', async (name) => {

@@ -80,6 +80,7 @@ export const en = {
   addFavorite: 'Add to favorites',
   addDesktopShortcut: 'Add desktop shortcut',
   desktopShortcutAdded: 'Desktop shortcut added',
+  imageNotOpened: 'Could not open the image',
   desktopShortcutFailed: 'Could not add desktop shortcut',
   selectedFileUnavailable: 'The selected file is no longer available',
   removeFavorite: 'Remove from favorites',
