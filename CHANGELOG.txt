@@ -2,6 +2,12 @@
 
 All notable changes to nas-file-manager are documented in this file.
 
+## [0.9.4]
+
+### Added
+
+- Enhance archive handling and improve UI for password-protected archives.
+
 ## [0.9.3]
 
 ### Added

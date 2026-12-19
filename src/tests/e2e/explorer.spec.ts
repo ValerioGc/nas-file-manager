@@ -22,7 +22,7 @@ test('requests the Explorer API through the launcher prefix inside its frame', a
     if (url.pathname.startsWith('/api/')) {
       apiPaths.push(new URL(route.request().url()).pathname);
     }
-    await route.fulfill({ response: await page.request.fetch(url.toString()) });
+    await route.continue({ url: url.toString() });
   });
 
   await page.goto('/');
@@ -68,7 +68,7 @@ test('the packaged bundle keeps API requests under Explorer even when the page p
     if (url.pathname.startsWith('/apps/nas-file-manager/api/')) {
       apiPaths.push(url.pathname);
       url.pathname = url.pathname.replace(/^\/apps\/nas-file-manager/, '');
-      await route.fulfill({ response: await page.request.fetch(url.toString()) });
+      await route.continue({ url: url.toString() });
       return;
     }
     await route.fulfill({

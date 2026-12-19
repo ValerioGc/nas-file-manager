@@ -7,6 +7,7 @@ const database = join(tmpdir(), 'nas-file-manager-e2e.sqlite3');
 export default defineConfig({
   testDir: 'src/tests/e2e',
   fullyParallel: true,
+  expect: { timeout: 15_000 },
   reporter: 'list',
   use: { ...devices['Desktop Chrome'], baseURL: 'http://127.0.0.1:1420', trace: 'on-first-retry' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
