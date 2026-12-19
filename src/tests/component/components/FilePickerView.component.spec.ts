@@ -9,6 +9,7 @@ import {
   searchFilesystem,
 } from '@/services/filesystem';
 import { sendPickedFiles } from '@/services/nasShell';
+import { usePreferences } from '@/composables/usePreferences';
 import type { FileEntry } from '@/types/files';
 import { deferred, file } from '../../helpers/fixtures';
 
@@ -392,5 +393,24 @@ it('says when a search finds nothing, and when a folder has no subfolder to choo
   await wrapper.get('form').trigger('submit');
   await flushPromises();
   expect(wrapper.get('[data-testid="file_picker_empty"] strong').text()).toBe('No results');
+  wrapper.unmount();
+});
+
+it('shows hidden entries only when the settings ask for them', async () => {
+  const { preferences } = usePreferences();
+  window.history.replaceState({}, '', '/?nasPicker=token');
+  vi.mocked(listDirectory).mockResolvedValue([
+    { name: '.cache', path: '/docs/.cache', kind: 'folder', size: null, modified: null },
+    file,
+  ]);
+  const wrapper = mount(FilePickerView);
+  await flushPromises();
+  expect(wrapper.get('.file_picker_list').text()).not.toContain('.cache');
+
+  preferences.value = { ...preferences.value, showHiddenFiles: true };
+  await flushPromises();
+  expect(wrapper.get('.file_picker_list').text()).toContain('.cache');
+
+  preferences.value = { ...preferences.value, showHiddenFiles: false };
   wrapper.unmount();
 });

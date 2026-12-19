@@ -17,6 +17,7 @@ import EmptyPlaceholder from '@/components/common/EmptyPlaceholder.vue';
 import FileNameModal from '@/components/common/FileNameModal.vue';
 import FileThumbnail from '@/components/common/FileThumbnail.vue';
 import { joinPath } from '@/composables/useFileOperations';
+import { usePreferences } from '@/composables/usePreferences';
 
 import { useI18n } from '@/i18n';
 import {
@@ -30,8 +31,10 @@ import { sendPickedFiles } from '@/services/nasShell';
 import type { FileEntry } from '@/types/files';
 import type { VolumeInfo } from '@/types/storage';
 import { messageOf } from '@/utils/errors';
+import { filterHiddenEntries } from '@/utils/fileDisplay';
 
 const { t } = useI18n();
+const { preferences } = usePreferences();
 const query = new URL(window.location.href).searchParams;
 const token = query.get('nasPicker') ?? '';
 const multiple = query.get('multiple') === '1';
@@ -59,7 +62,7 @@ const isCreating = ref(false);
 let loadVersion = 0;
 
 const visibleEntries = computed(() =>
-  entries.value.filter(
+  filterHiddenEntries(entries.value, preferences.value.showHiddenFiles).filter(
     (entry) =>
       entry.kind === 'folder' ||
       (!folder &&

@@ -609,7 +609,7 @@ async function handleContextAction(action: ContextAction) {
   min-height: 40px;
   padding: 0 16px 9px;
   color: var(--muted);
-  background: var(--bg);
+  background: var(--nas-background);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.08em;

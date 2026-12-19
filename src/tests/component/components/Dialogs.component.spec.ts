@@ -137,13 +137,10 @@ it('filters nested move destinations and confirms the selected folder', async ()
   expect(wrapper.emitted('close')).toHaveLength(3);
 });
 
-it('reads, unlocks and empties archives, staying open while one is being read', async () => {
+it('lists an archive, staying open while it is being read', async () => {
   const pending = deferred<FileEntry[]>();
   vi.mocked(listArchive).mockReturnValueOnce(pending.promise);
-  const wrapper = mount(ArchiveDialog, {
-    props: { archive: null },
-    global: { stubs: { FileThumbnail: true } },
-  });
+  const wrapper = mount(ArchiveDialog, { props: { archive: null } });
   expect(wrapper.find('dialog').exists()).toBe(false);
   expect(listArchive).not.toHaveBeenCalled();
 
@@ -152,29 +149,74 @@ it('reads, unlocks and empties archives, staying open while one is being read', 
   expect(wrapper.find('.archive_dialog_loading').exists()).toBe(true);
   await wrapper.get('.archive_dialog_close').trigger('click');
   expect(wrapper.emitted('close')).toBeUndefined();
-  pending.resolve([file, folder]);
-  await flushPromises();
-  expect(wrapper.findAll('.archive_dialog_entry')).toHaveLength(2);
 
-  for (const failure of [new Error('Password required'), null]) {
-    vi.mocked(listArchive).mockRejectedValueOnce(failure);
-    await wrapper.get('input').setValue('wrong');
-    await wrapper.get('form').trigger('submit');
-    await flushPromises();
-    expect(listArchive).toHaveBeenLastCalledWith(archive.path, 'wrong');
-    expect(wrapper.get('[role="alert"]').text()).toBe(
-      failure ? 'Password required' : 'Operation failed',
-    );
-  }
-  vi.mocked(listArchive).mockResolvedValueOnce([]);
-  await wrapper.get('form').trigger('submit');
+  const nested = { ...file, name: 'notes.txt', path: '/docs/notes.txt', size: 2048 };
+  pending.resolve([nested, { ...folder, name: 'docs', path: '/docs' }]);
   await flushPromises();
-  expect(wrapper.find('.archive_dialog_empty').exists()).toBe(true);
+  expect(wrapper.find('form').exists()).toBe(false);
+  expect(wrapper.get('.archive_dialog_title').text()).toContain('2 items');
+  expect(
+    wrapper.findAll('.archive_dialog_entry').map((row) => row.findAll('td').map((c) => c.text())),
+  ).toEqual([
+    ['docs', '-'],
+    ['notes.txtdocs', '2 KB'],
+  ]);
 
   await wrapper.get('.archive_dialog_close').trigger('click');
   wrapper.getComponent(BaseModal).vm.$emit('close');
   expect(wrapper.emitted('close')).toHaveLength(2);
+});
+
+it('asks for the password of a protected archive only until it opens', async () => {
+  vi.mocked(listArchive).mockRejectedValueOnce(new Error('archive_password_required'));
+  const wrapper = mount(ArchiveDialog, { props: { archive }, attachTo: document.body });
+  await flushPromises();
+  const input = () => wrapper.get<HTMLInputElement>('input');
+  expect(document.activeElement).toBe(input().element);
+  expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+  expect(wrapper.get('[type="submit"]').attributes('disabled')).toBeDefined();
+  vi.mocked(listArchive).mockClear();
+  await wrapper.get('form').trigger('submit');
+  expect(listArchive).not.toHaveBeenCalled();
+
+  vi.mocked(listArchive).mockRejectedValueOnce(new Error('archive_password_wrong'));
+  await input().setValue('wrong');
+  await wrapper.get('form').trigger('submit');
+  await flushPromises();
+  expect(listArchive).toHaveBeenLastCalledWith(archive.path, 'wrong');
+  expect(wrapper.get('[role="alert"]').text()).toBe('Wrong password');
+  await input().setValue('secret');
+  expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+
+  vi.mocked(listArchive).mockResolvedValueOnce([file]);
+  await wrapper.get('form').trigger('submit');
+  await flushPromises();
+  expect(wrapper.find('form').exists()).toBe(false);
+  expect(wrapper.get('.archive_dialog_title').text()).toContain('1 item');
+
+  vi.mocked(listArchive).mockRejectedValueOnce(new Error('archive_password_required'));
   await wrapper.setProps({ archive: null });
   await wrapper.setProps({ archive });
-  expect(wrapper.get<HTMLInputElement>('input').element.value).toBe('');
+  await flushPromises();
+  expect(input().element.value).toBe('');
+  wrapper.unmount();
+});
+
+it('explains an archive that cannot be listed and one without items', async () => {
+  for (const [reason, text] of [
+    [new Error('archive_unsupported'), 'Archive format not supported'],
+    [new Error('archive_unreadable'), 'The archive cannot be read'],
+    [new Error('Request failed: 500'), 'The archive cannot be read'],
+    [null, 'The archive cannot be read'],
+  ] as const) {
+    vi.mocked(listArchive).mockRejectedValueOnce(reason);
+    const wrapper = mount(ArchiveDialog, { props: { archive } });
+    await flushPromises();
+    expect(wrapper.get('[role="alert"]').text()).toBe(text);
+    expect(wrapper.find('form').exists()).toBe(false);
+  }
+  vi.mocked(listArchive).mockResolvedValueOnce([]);
+  const empty = mount(ArchiveDialog, { props: { archive } });
+  await flushPromises();
+  expect(empty.find('.archive_dialog_empty').exists()).toBe(true);
 });

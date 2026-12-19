@@ -173,6 +173,40 @@ fn marks_dot_files_as_hidden() {
 }
 
 #[test]
+fn never_lists_or_finds_the_files_of_a_sync() {
+    let root = test_root();
+    fs::create_dir_all(root.join("Foto/.stfolder")).unwrap();
+    fs::write(root.join("Foto/.stfolder/syncthing-folder-1.txt"), b"").unwrap();
+    fs::write(root.join("Foto/.stignore"), b"/.nas-trash").unwrap();
+    fs::write(root.join("Foto/.stage"), b"").unwrap();
+    let filesystem = Filesystem::new(&root).unwrap();
+    let names = |entries: Vec<FileEntry>| {
+        entries
+            .into_iter()
+            .map(|entry| entry.name)
+            .collect::<Vec<_>>()
+    };
+
+    assert_eq!(
+        names(filesystem.list_directory("Foto").unwrap()),
+        [".stage"]
+    );
+    assert_eq!(names(filesystem.search(".st").unwrap()), [".stage"]);
+    assert!(filesystem.search("syncthing").unwrap().is_empty());
+
+    let indexed = [(
+        root.canonicalize().unwrap(),
+        vec![
+            root.join("Foto/.stfolder/syncthing-folder-1.txt"),
+            root.join("Foto/.stignore"),
+        ],
+    )]
+    .into();
+    assert!(filesystem.search_with("st", &indexed).unwrap().is_empty());
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn reads_storage_information_for_the_filesystem_root() {
     let root = test_root();
     let filesystem = Filesystem::new(&root).unwrap();
@@ -660,6 +694,64 @@ fn lists_zip_entries_without_external_archiver() {
     assert_eq!(entries[0].kind, FileKind::Folder);
     assert_eq!(entries[1].path, "docs/read me!.txt");
     assert_eq!(entries[1].size, Some(15));
+    fs::remove_dir_all(root).unwrap();
+}
+
+fn archive_error_of(filesystem: &Filesystem, name: &str, password: Option<&str>) -> String {
+    let error = filesystem.list_archive(name, password).unwrap_err();
+    assert_eq!(error.kind(), ErrorKind::InvalidInput);
+    error.to_string()
+}
+
+#[test]
+fn says_whether_an_archive_needs_a_password_or_was_given_a_wrong_one() {
+    let root = test_root();
+    fs::write(root.join("locked.7z"), include_bytes!("fixtures/locked.7z")).unwrap();
+    let mut writer = zip::ZipWriter::new(fs::File::create(root.join("locked.zip")).unwrap());
+    let options = zip::write::SimpleFileOptions::default()
+        .with_aes_encryption(zip::AesMode::Aes256, "secret");
+    writer.start_file("docs/notes.txt", options).unwrap();
+    writer.write_all(b"notes").unwrap();
+    writer.finish().unwrap();
+    let filesystem = Filesystem::new(&root).unwrap();
+
+    for name in ["locked.7z", "locked.zip"] {
+        assert_eq!(
+            archive_error_of(&filesystem, name, None),
+            ARCHIVE_PASSWORD_REQUIRED
+        );
+        assert_eq!(
+            archive_error_of(&filesystem, name, Some("wrong")),
+            ARCHIVE_PASSWORD_WRONG
+        );
+        let entries = filesystem.list_archive(name, Some("secret")).unwrap();
+        assert!(entries.iter().any(|entry| entry.path == "docs/notes.txt"));
+    }
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn says_when_an_archive_is_damaged_or_of_another_format() {
+    let root = test_root();
+    for name in ["bad.zip", "bad.7z", "bad.rar", "backup.tar"] {
+        fs::write(root.join(name), b"not an archive").unwrap();
+    }
+    let filesystem = Filesystem::new(&root).unwrap();
+
+    for name in ["bad.zip", "bad.7z", "bad.rar"] {
+        assert_eq!(
+            archive_error_of(&filesystem, name, None),
+            ARCHIVE_UNREADABLE
+        );
+    }
+    assert_eq!(
+        archive_error_of(&filesystem, "backup.tar", None),
+        ARCHIVE_UNSUPPORTED
+    );
+    assert!(rar_is_locked(&rars::Error::AtArchiveOffset {
+        offset: 7,
+        source: Box::new(rars::Error::NeedPassword),
+    }));
     fs::remove_dir_all(root).unwrap();
 }
 

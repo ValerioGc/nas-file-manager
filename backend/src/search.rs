@@ -9,9 +9,8 @@
 //! The app tells the launcher it runs in background, so it starts with the NAS and keeps running
 //! with its window closed.
 //!
-use crate::filesystem::{Filesystem, CACHE_DIRECTORY};
+use crate::filesystem::{is_internal, Filesystem};
 use crate::launcher::Launcher;
-use crate::trash::{TRASH_DIRECTORY, TRASH_OFF};
 use notify::{
     event::{EventKind, ModifyKind},
     Event, RecursiveMode, Watcher,
@@ -175,10 +174,12 @@ fn read_listing(folder: &Path, forced: bool, known: &mut Known, recent: i64) -> 
     let children: Vec<(String, bool)> = reader
         .flatten()
         .filter_map(|entry| {
-            let name = entry.file_name().into_string().ok()?;
+            let name = entry.file_name();
+            if is_internal(&name) {
+                return None;
+            }
             let is_folder = entry.file_type().is_ok_and(|kind| kind.is_dir());
-            (![CACHE_DIRECTORY, TRASH_DIRECTORY, TRASH_OFF].contains(&name.as_str()))
-                .then_some((name, is_folder))
+            Some((name.into_string().ok()?, is_folder))
         })
         .collect();
     let held: HashSet<&str> = children

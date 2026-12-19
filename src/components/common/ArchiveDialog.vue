@@ -1,14 +1,18 @@
 <script setup lang="ts">
 
-import { ref, watch } from 'vue';
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
+import archiveIcon from '@/assets/icons/thumbnail-archive.svg?url';
 import closeIcon from '@/assets/icons/close.svg?url';
 import BaseModal from '@/components/common/BaseModal.vue';
-import FileThumbnail from '@/components/common/FileThumbnail.vue';
+import EmptyPlaceholder from '@/components/common/EmptyPlaceholder.vue';
 import { useI18n } from '@/i18n';
-import type { FileEntry } from '@/types/files';
-import { formatModified, listArchive } from '@/services/filesystem';
+import type { ArchiveFailure, FileEntry } from '@/types/files';
+import { listArchive } from '@/services/filesystem';
+import { fileIcons } from '@/utils/fileIcons';
 import formatSize from '@/utils/fileUtils';
 import { messageOf } from '@/utils/errors';
+
+type ArchiveState = 'loading' | 'locked' | 'listed' | 'failed';
 
 // The dialog reads the archive itself. It is open while `archive` is set.
 const props = defineProps<{
@@ -20,12 +24,48 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const input = useTemplateRef<HTMLInputElement>('input');
 const password = ref('');
 const entries = ref<FileEntry[]>([]);
-const error = ref('');
-const isLoaded = ref(false);
+const state = ref<ArchiveState>('loading');
 const isLoading = ref(false);
+const error = ref('');
 let reading = 0;
+
+const failures = computed<Record<ArchiveFailure, string>>(() => ({
+  archive_password_required: '',
+  archive_password_wrong: t.value.archivePasswordWrong,
+  archive_unreadable: t.value.archiveUnreadable,
+  archive_unsupported: t.value.archiveUnsupported,
+}));
+
+const rows = computed(() =>
+  entries.value
+    .map((entry) => {
+      const path = entry.path.replace(/^\//, '');
+      return { ...entry, path, parent: path.slice(0, -entry.name.length - 1) };
+    })
+    .sort((one, other) => one.path.localeCompare(other.path)),
+);
+
+const summary = computed(() =>
+  rows.value.length === 1
+    ? t.value.archiveItem
+    : t.value.archiveItems.replace('{count}', String(rows.value.length)),
+);
+
+function refuse(reason: unknown) {
+  const code = messageOf(reason, '');
+  const failure = code in failures.value ? (code as ArchiveFailure) : 'archive_unreadable';
+  error.value = failures.value[failure];
+  state.value = failure.startsWith('archive_password') ? 'locked' : 'failed';
+  if (state.value === 'locked') {
+    void nextTick(() => {
+      input.value?.focus();
+      input.value?.select();
+    });
+  }
+}
 
 async function read(path: string, secret?: string) {
   const current = ++reading;
@@ -35,12 +75,12 @@ async function read(path: string, secret?: string) {
     const listed = await listArchive(path, secret);
     if (current === reading) {
       entries.value = listed;
-      isLoaded.value = true;
+      password.value = '';
+      state.value = 'listed';
     }
   } catch (reason) {
     if (current === reading) {
-      error.value = messageOf(reason, t.value.operationFailed);
-      isLoaded.value = false;
+      refuse(reason);
     }
   } finally {
     if (current === reading) {
@@ -55,7 +95,7 @@ watch(
     password.value = '';
     entries.value = [];
     error.value = '';
-    isLoaded.value = false;
+    state.value = 'loading';
     if (archive) {
       void read(archive.path);
     } else {
@@ -67,7 +107,7 @@ watch(
 );
 
 function submit() {
-  if (props.archive) {
+  if (props.archive && password.value && !isLoading.value) {
     void read(props.archive.path, password.value);
   }
 }
@@ -89,9 +129,10 @@ function close() {
     @close="close"
   >
     <header class="archive_dialog_header">
-      <div>
-        <p class="archive_dialog_eyebrow">{{ t.archive }}</p>
-        <h2>{{ archive?.name }}</h2>
+      <img class="archive_dialog_icon" :src="archiveIcon" alt="" aria-hidden="true" />
+      <div class="archive_dialog_title">
+        <h2 :title="archive?.name">{{ archive?.name }}</h2>
+        <p>{{ state === 'listed' && rows.length ? summary : t.archive }}</p>
       </div>
       <button
         class="icon_button archive_dialog_close"
@@ -104,52 +145,103 @@ function close() {
       </button>
     </header>
 
-    <form class="archive_dialog_unlock" @submit.prevent="submit">
+    <EmptyPlaceholder
+      v-if="state === 'loading'"
+      class="archive_dialog_loading"
+      :title="t.loadingArchive"
+      loading
+    />
+
+    <form v-else-if="state === 'locked'" class="archive_dialog_unlock" @submit.prevent="submit">
+      <p>{{ t.archiveProtected }}</p>
       <label for="archive-password">{{ t.archivePassword }}</label>
       <input
         id="archive-password"
+        ref="input"
         v-model="password"
+        class="archive_dialog_input"
         type="password"
-        autocomplete="current-password"
-        :placeholder="t.archivePasswordPlaceholder"
+        autocomplete="off"
+        :aria-invalid="Boolean(error)"
+        :aria-describedby="error ? 'archive-password-error' : undefined"
+        @input="error = ''"
       />
-      <p>{{ t.archivePasswordHint }}</p>
-      <button class="button primary" type="submit" :disabled="isLoading">
-        {{ t.openArchive }}
-      </button>
+      <p v-if="error" id="archive-password-error" class="archive_dialog_error" role="alert">
+        {{ error }}
+      </p>
+      <div class="archive_dialog_actions">
+        <button class="button secondary" type="button" :disabled="isLoading" @click="close">
+          {{ t.cancel }}
+        </button>
+        <button class="button primary" type="submit" :disabled="isLoading || !password">
+          {{ t.openArchive }}
+        </button>
+      </div>
     </form>
 
-    <p v-if="error" class="archive_dialog_error" role="alert">{{ error }}</p>
-    <div v-if="isLoading" class="archive_dialog_loading" aria-live="polite">
-      {{ t.loadingArchive }}
+    <EmptyPlaceholder
+      v-else-if="state === 'failed'"
+      class="archive_dialog_failed"
+      role="alert"
+      :icon="archiveIcon"
+      :title="error"
+    />
+
+    <div v-else-if="rows.length" class="archive_dialog_entries" tabindex="0">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{{ t.name }}</th>
+            <th scope="col">{{ t.size }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="entry in rows" :key="entry.path" class="archive_dialog_entry">
+            <td>
+              <span class="archive_dialog_name" :title="entry.path">
+                <img :src="fileIcons[entry.kind]" alt="" aria-hidden="true" />
+                <span>{{ entry.name }}</span>
+                <small v-if="entry.parent">{{ entry.parent }}</small>
+              </span>
+            </td>
+            <td>{{ formatSize(entry.size) }}</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
-    <div v-else-if="entries.length > 0" class="archive_dialog_entries">
-      <div v-for="entry in entries" :key="entry.path" class="archive_dialog_entry">
-        <FileThumbnail :file="entry" />
-        <div class="archive_dialog_entry_copy">
-          <strong>{{ entry.path }}</strong>
-          <small>
-            {{ entry.kind === 'folder' ? t.folders : formatSize(entry.size) }}
-            <span v-if="entry.modified"> · {{ formatModified(entry.modified) }}</span>
-          </small>
-        </div>
-      </div>
-    </div>
-    <p v-else-if="isLoaded" class="archive_dialog_empty">{{ t.archiveEmpty }}</p>
+
+    <EmptyPlaceholder
+      v-else
+      class="archive_dialog_empty"
+      :icon="archiveIcon"
+      :title="t.archiveEmpty"
+    />
   </BaseModal>
 </template>
 
 <style scoped lang="scss">
 
-.archive_dialog {
-  width: min(680px, calc(100vw - 48px));
-  padding: 24px;
+.modal_backdrop :deep(.archive_dialog) {
+  width: min(640px, calc(100vw - 48px));
+  box-sizing: border-box;
+  padding: 22px;
 }
 
 .archive_dialog_header {
-  @extend %fx_between;
-  gap: 16px;
+  @extend %fx_row_center;
+  gap: 12px;
   margin-bottom: 20px;
+}
+
+.archive_dialog_icon {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+}
+
+.archive_dialog_title {
+  flex: 1;
+  min-width: 0;
 
   h2,
   p {
@@ -158,102 +250,119 @@ function close() {
 
   h2 {
     @extend %text_ellipsis;
-    font-size: 20px;
+    font-size: 18px;
   }
-}
 
-.archive_dialog_eyebrow {
-  margin-bottom: 6px !important;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  p {
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 12px;
+  }
 }
 
 .archive_dialog_close {
   flex: 0 0 auto;
-  width: 36px;
-  height: 36px;
+  font-size: 22px;
 }
 
 .archive_dialog_unlock {
-  display: grid;
-  gap: 8px;
+  p {
+    margin: 0 0 16px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+  }
 
   label {
-    font-weight: 700;
-  }
-
-  input {
-    width: 100%;
-    box-sizing: border-box;
-  }
-
-  p {
-    margin: 0 0 4px;
+    display: block;
+    margin-bottom: 8px;
     color: var(--muted);
     font-size: 12px;
+    font-weight: 650;
   }
 
-  .button {
-    justify-self: end;
+  .archive_dialog_error {
+    margin: 8px 0 0;
+    color: #db5965;
+    font-size: 12px;
   }
 }
 
-.archive_dialog_error {
-  margin: 16px 0 0;
-  color: var(--danger, #e76f51);
-  font-size: 13px;
+.archive_dialog_input {
+  @extend %text_field;
+  box-sizing: border-box;
 }
 
-.archive_dialog_loading,
-.archive_dialog_empty {
-  margin: 22px 0 0;
-  color: var(--muted);
-  text-align: center;
+.archive_dialog_actions {
+  @extend %fx_between;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 24px;
 }
 
 .archive_dialog_entries {
-  display: grid;
-  max-height: min(420px, 45vh);
-  margin-top: 20px;
+  max-height: min(440px, 55vh);
   overflow-y: auto;
   border: 1px solid var(--border);
   border-radius: 12px;
-}
 
-.archive_dialog_entry {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--border);
-
-  &:last-child {
-    border-bottom: 0;
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 13px;
   }
 
-  :deep(.file_thumbnail) {
+  th,
+  td {
+    padding: 9px 14px;
+    text-align: left;
+
+    &:last-child {
+      width: 110px;
+      color: var(--muted);
+      text-align: right;
+      white-space: nowrap;
+    }
+  }
+
+  th {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    color: var(--muted);
+    background: var(--surface-soft);
+    font-size: 11px;
+    font-weight: 650;
+  }
+
+  td {
+    border-top: 1px solid var(--border);
+  }
+}
+
+.archive_dialog_name {
+  @extend %fx_row_center;
+  min-width: 0;
+  gap: 10px;
+
+  img {
+    width: 18px;
+    height: 18px;
     flex: 0 0 auto;
-    width: 38px;
-    height: 38px;
-    border-radius: 8px;
   }
-}
 
-.archive_dialog_entry_copy {
-  display: grid;
-  min-width: 0;
-  gap: 3px;
-
-  strong,
+  span,
   small {
     @extend %text_ellipsis;
   }
 
+  span {
+    flex: 0 1 auto;
+  }
+
   small {
+    flex: 1 1 0;
     color: var(--muted);
   }
 }

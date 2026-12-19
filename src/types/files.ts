@@ -31,6 +31,13 @@ export interface RenameRequest {
   path: string;
 }
 
+/** What the backend answers when an archive cannot be listed. */
+export type ArchiveFailure =
+  | 'archive_password_required'
+  | 'archive_password_wrong'
+  | 'archive_unreadable'
+  | 'archive_unsupported';
+
 export interface ArchiveRequest {
   path: string;
   password?: string | null;

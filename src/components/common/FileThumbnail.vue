@@ -6,13 +6,8 @@ import { usePreferences } from '@/composables/usePreferences';
 import { useShares } from '@/composables/useShares';
 import { downloadUrl, getVideoFramePreview, previewUrl } from '@/services/filesystem';
 import type { FileEntry } from '@/types/files';
+import { fileIcons } from '@/utils/fileIcons';
 
-import archiveIcon from '@/assets/icons/thumbnail-archive.svg?url';
-import documentIcon from '@/assets/icons/thumbnail-document.svg?url';
-import fileIcon from '@/assets/icons/thumbnail-file.svg?url';
-import folderIcon from '@/assets/icons/thumbnail-folder.svg?url';
-import imageIcon from '@/assets/icons/thumbnail-image.svg?url';
-import videoIcon from '@/assets/icons/thumbnail-video.svg?url';
 import shareIcon from '@/assets/icons/share.svg?url';
 import silentTrack from '@/assets/media/silent-preview.vtt?url';
 
@@ -28,15 +23,6 @@ const isPreviewLoading = ref(false);
 const visible = ref(typeof IntersectionObserver === 'undefined');
 const element = useTemplateRef<HTMLElement>('thumbnail');
 let observer: IntersectionObserver | undefined;
-
-const thumbnailIcons = {
-  archive: archiveIcon,
-  document: documentIcon,
-  file: fileIcon,
-  folder: folderIcon,
-  image: imageIcon,
-  video: videoIcon,
-};
 
 onMounted(() => {
   if (visible.value || !element.value) {
@@ -162,7 +148,7 @@ onBeforeUnmount(() => {
       @load="previewLoaded"
       @error="previewFailed"
     />
-    <img v-else-if="!isPreviewLoading" :src="thumbnailIcons[file.kind]" alt="" loading="lazy" />
+    <img v-else-if="!isPreviewLoading" :src="fileIcons[file.kind]" alt="" loading="lazy" />
     <svg
       v-if="shared"
       class="file_thumbnail_shared"

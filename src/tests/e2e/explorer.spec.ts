@@ -586,3 +586,30 @@ for (const width of [1280, 900]) {
     }
   });
 }
+
+test('unlocks a protected archive and lists its files in place of the password', async ({
+  page,
+}) => {
+  const path = 'Documents/e2e-locked.7z';
+  const query = `path=${encodeURIComponent(path)}`;
+  const data = readFileSync('backend/tests/fixtures/locked.7z');
+  expect((await page.request.post(`/api/uploads?${query}`, { data })).ok()).toBe(true);
+  try {
+    await page.goto('/?path=%2FDocuments');
+    await page.locator('.file_row').filter({ hasText: 'e2e-locked' }).dblclick();
+    const dialog = page.locator('.archive_dialog');
+    const password = dialog.locator('input[type="password"]');
+    await expect(password).toBeFocused();
+    await expect(dialog.getByRole('alert')).toHaveCount(0);
+    await password.fill('wrong');
+    await password.press('Enter');
+    await expect(dialog.getByRole('alert')).toBeVisible();
+    await password.fill('secret');
+    await password.press('Enter');
+    await expect(password).toHaveCount(0);
+    await expect(dialog.locator('.archive_dialog_entry')).toHaveCount(2);
+    await expect(dialog).toContainText('notes.txt');
+  } finally {
+    await page.request.delete(`/api/files?${query}`);
+  }
+});

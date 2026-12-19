@@ -18,12 +18,14 @@ use image::{
 use rars::{ArchiveReadOptions, ArchiveReader};
 use serde::{Deserialize, Serialize};
 use sevenz_rust2::{Archive, Password};
-use zip::ZipArchive;
+use zip::{result::ZipError, ZipArchive};
 
 use crate::trash::{TRASH_DIRECTORY, TRASH_OFF};
 
 /// Preview folder next to the files in development. It is never listed, searched or indexed.
 pub const CACHE_DIRECTORY: &str = ".fs-explorer-cache";
+/// Marker and exclusions of a synced folder. Without them the sync stops or takes the trash too.
+const SYNC_FILES: [&str; 2] = [".stfolder", ".stignore"];
 const MAX_SEARCH_RESULTS_PER_VOLUME: usize = 2_000;
 const MAX_SEARCH_VISITED_ENTRIES_PER_VOLUME: usize = 10_000;
 const MAX_SEARCH_SCAN_DEPTH: usize = 12;
@@ -34,6 +36,12 @@ pub const DEFAULT_PREVIEW_CACHE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 const PREVIEW_FORMAT: &str = "v2";
 const PREVIEW_JPEG_QUALITY: u8 = 80;
 const MAX_SVG_PREVIEW_BYTES: u64 = 8 * 1024 * 1024;
+
+// Answers of `/api/archives/list` the page translates.
+const ARCHIVE_PASSWORD_REQUIRED: &str = "archive_password_required";
+const ARCHIVE_PASSWORD_WRONG: &str = "archive_password_wrong";
+const ARCHIVE_UNREADABLE: &str = "archive_unreadable";
+const ARCHIVE_UNSUPPORTED: &str = "archive_unsupported";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -453,6 +461,7 @@ impl Filesystem {
             indexed.get(root).map(|paths| {
                 paths
                     .iter()
+                    .filter(|path| !path.iter().any(is_internal))
                     .filter_map(|path| self.entry_from_path(path.clone()).ok())
                     .collect::<Vec<_>>()
             })
@@ -677,21 +686,11 @@ impl Filesystem {
                 "archive path is a directory",
             ));
         }
-        if !is_supported_archive(&archive) {
-            return Err(io::Error::new(
-                ErrorKind::InvalidInput,
-                "archive format is not supported",
-            ));
-        }
-
         match extension_of(&archive).as_str() {
             "zip" => list_zip_archive(&archive, password),
             "7z" => list_seven_zip_archive(&archive, password),
             "rar" => list_rar_archive(&archive, password),
-            _ => Err(io::Error::new(
-                ErrorKind::InvalidInput,
-                "archive format is not supported",
-            )),
+            _ => Err(archive_error(ARCHIVE_UNSUPPORTED)),
         }
     }
 
@@ -1171,10 +1170,11 @@ fn exists(path: &Path) -> bool {
     fs::symlink_metadata(path).is_ok()
 }
 
-/// The folders Explorer keeps for itself, never listed or searched.
-fn is_internal(name: &OsStr) -> bool {
+/// What Explorer and the syncs keep for themselves, never listed or searched.
+pub(crate) fn is_internal(name: &OsStr) -> bool {
     [CACHE_DIRECTORY, TRASH_DIRECTORY, TRASH_OFF]
         .iter()
+        .chain(&SYNC_FILES)
         .any(|internal| name == OsStr::new(internal))
 }
 
@@ -1303,21 +1303,24 @@ fn image_thumbnail(path: &Path, size: PreviewSize) -> io::Result<(Vec<u8>, &'sta
     Ok((bytes.into_inner(), "jpg"))
 }
 
-fn is_supported_archive(path: &Path) -> bool {
-    matches!(extension_of(path).as_str(), "zip" | "7z" | "rar")
-}
-
 fn list_zip_archive(path: &Path, password: Option<&str>) -> io::Result<Vec<FileEntry>> {
+    let failed = |error: ZipError| {
+        let locked = matches!(
+            error,
+            ZipError::UnsupportedArchive(ZipError::PASSWORD_REQUIRED)
+        );
+        archive_failure(locked, password)
+    };
     let file = fs::File::open(path)?;
-    let mut archive = ZipArchive::new(file).map_err(archive_error)?;
+    let mut archive = ZipArchive::new(file).map_err(failed)?;
     let mut entries = Vec::with_capacity(archive.len());
 
     for index in 0..archive.len() {
         let entry = match password {
             Some(password) => archive
                 .by_index_decrypt(index, password.as_bytes())
-                .map_err(archive_error)?,
-            None => archive.by_index(index).map_err(archive_error)?,
+                .map_err(failed)?,
+            None => archive.by_index(index).map_err(failed)?,
         };
         append_archive_entry(
             &mut entries,
@@ -1338,7 +1341,12 @@ fn list_seven_zip_archive(path: &Path, password: Option<&str>) -> io::Result<Vec
         }
         None => Archive::open(path),
     }
-    .map_err(archive_error)?;
+    .map_err(|error| {
+        archive_failure(
+            matches!(error, sevenz_rust2::Error::PasswordRequired),
+            password,
+        )
+    })?;
     let mut entries = Vec::with_capacity(archive.files.len());
 
     for entry in archive.files {
@@ -1354,9 +1362,9 @@ fn list_seven_zip_archive(path: &Path, password: Option<&str>) -> io::Result<Vec
 }
 
 fn list_rar_archive(path: &Path, password: Option<&str>) -> io::Result<Vec<FileEntry>> {
-    let password = password.map(str::as_bytes);
-    let options = ArchiveReadOptions::with_optional_password(password);
-    let archive = ArchiveReader::read_path_with_options(path, options).map_err(archive_error)?;
+    let options = ArchiveReadOptions::with_optional_password(password.map(str::as_bytes));
+    let archive = ArchiveReader::read_path_with_options(path, options)
+        .map_err(|error| archive_failure(rar_is_locked(&error), password))?;
     let mut entries = Vec::new();
 
     for entry in archive.members() {
@@ -1394,8 +1402,27 @@ fn append_archive_entry(
     });
 }
 
-fn archive_error(error: impl ToString) -> io::Error {
-    io::Error::new(ErrorKind::InvalidData, error.to_string())
+fn rar_is_locked(error: &rars::Error) -> bool {
+    match error {
+        rars::Error::NeedPassword => true,
+        rars::Error::AtArchiveOffset { source, .. }
+        | rars::Error::AtEntry { source, .. }
+        | rars::Error::InVolume { source, .. } => rar_is_locked(source),
+        _ => false,
+    }
+}
+
+fn archive_error(code: &str) -> io::Error {
+    io::Error::new(ErrorKind::InvalidInput, code)
+}
+
+/// A wrong password decrypts the headers into noise, which the formats report in many ways.
+fn archive_failure(locked: bool, password: Option<&str>) -> io::Error {
+    archive_error(match password {
+        Some(_) => ARCHIVE_PASSWORD_WRONG,
+        None if locked => ARCHIVE_PASSWORD_REQUIRED,
+        None => ARCHIVE_UNREADABLE,
+    })
 }
 
 fn sanitize_archive_path(path: &str) -> Option<String> {

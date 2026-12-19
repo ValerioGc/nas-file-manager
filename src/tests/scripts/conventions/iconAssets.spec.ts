@@ -21,7 +21,7 @@ describe('SVG interface assets', () => {
       expect(existsSync(asset)).toBe(true);
       expect(readFileSync(asset, 'utf8')).toContain('<svg');
     });
-    expect(thumbnail).toContain('thumbnailIcons');
+    expect(thumbnail).toContain('fileIcons');
     expect(thumbnail).not.toContain('const symbols');
   });
 
