@@ -2,7 +2,7 @@
 
 import { computed, ref } from 'vue';
 import addIcon from '@/assets/icons/add.svg?url';
-import fileIcon from '@/assets/icons/thumbnail-file.svg?url';
+import newFileIcon from '@/assets/icons/thumbnail-text.svg?url';
 import gridIcon from '@/assets/icons/grid.svg?url';
 import listIcon from '@/assets/icons/list.svg?url';
 import newFolderIcon from '@/assets/icons/new-folder.svg?url';
@@ -108,7 +108,7 @@ function isFileSort(value: string): value is FileSort {
         :disabled="isMutating || !canMutateCurrentPath"
         @click="createFile"
       >
-        <img class="icon_asset" :src="fileIcon" alt="" aria-hidden="true" />
+        <img class="icon_asset" :src="newFileIcon" alt="" aria-hidden="true" />
       </button>
     </div>
 

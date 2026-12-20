@@ -41,8 +41,6 @@ describe('desktop explorer structure', () => {
     expect(explorerView).toContain('box-sizing: border-box;');
     expect(explorerView).toContain('background: var(--surface);');
     expect(explorerView).toContain(':deep(.preview)');
-    expect(fileBrowser).toContain('position: sticky;');
-    expect(fileBrowser).toContain('top: 0;');
     expect(fileBrowser).toContain('min-height: 40px;');
     expect(mainView).not.toContain('function handleFileClick');
     expect(mainView).not.toContain('defineProps');

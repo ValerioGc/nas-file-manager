@@ -7,7 +7,7 @@ import { useI18n } from '@/i18n';
 import FolderBreadcrumb from './FolderBreadcrumb.vue';
 
 const { t } = useI18n();
-const { isMobileSidebar, openSettings, openSidebar, selectedFolderName } =
+const { activeNavigation, isMobileSidebar, openSettings, openSidebar, selectedFolderName } =
   useDesktopExplorerContext();
 
 </script>
@@ -38,7 +38,7 @@ const { isMobileSidebar, openSettings, openSidebar, selectedFolderName } =
       </button>
     </div>
 
-    <FolderBreadcrumb />
+    <FolderBreadcrumb v-if="activeNavigation !== 'trash'" />
   </header>
 </template>
 

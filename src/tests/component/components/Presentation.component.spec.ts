@@ -1,5 +1,6 @@
 import folderIcon from '@/assets/icons/thumbnail-folder.svg?url';
-import documentIcon from '@/assets/icons/thumbnail-document.svg?url';
+import imageIcon from '@/assets/icons/thumbnail-image.svg?url';
+import textIcon from '@/assets/icons/thumbnail-text.svg?url';
 import { expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import FilePreview from '@/components/common/FilePreview.vue';
@@ -83,6 +84,8 @@ it('shows empty, single and multiple selections and emits preview actions', asyn
   expect(wrapper.findAll('.preview_file_actions button')).toHaveLength(4);
 });
 
+const photo = { ...file, name: 'photo.jpg', path: '/docs/photo.jpg', kind: 'image' as const };
+
 it('loads thumbnails and video previews, revoking animated resources on errors and unmount', async () => {
   const { preferences } = usePreferences();
   preferences.value.generatePreviews = true;
@@ -92,9 +95,12 @@ it('loads thumbnails and video previews, revoking animated resources on errors a
   expect(wrapper.get('img').attributes('src')).toBe(folderIcon);
   await wrapper.setProps({ file });
   await flushPromises();
+  expect(wrapper.get('img').attributes('src')).toBe(textIcon);
+  await wrapper.setProps({ file: photo });
+  await flushPromises();
   const preview = wrapper.get('img');
   expect(preview.attributes('src')).toBe(
-    'api/previews?path=docs%2Freport.txt&size=small&v=1000-1024',
+    'api/previews?path=docs%2Fphoto.jpg&size=small&v=1000-1024',
   );
   expect(wrapper.find('.file_thumbnail_loading').exists()).toBe(true);
   await preview.trigger('load');
@@ -135,9 +141,9 @@ it('ignores stale frames and falls back to icons when disabled or failed', async
   await wrapper.setProps({ file: { ...video, path: '/other.mp4' } });
   await flushPromises();
   expect(wrapper.find('.file_thumbnail_loading').exists()).toBe(false);
-  await wrapper.setProps({ file });
+  await wrapper.setProps({ file: photo });
   await wrapper.get('img').trigger('error');
-  expect(wrapper.get('img').attributes('src')).toBe(documentIcon);
+  expect(wrapper.get('img').attributes('src')).toBe(imageIcon);
   preferences.value.generatePreviews = false;
   await flushPromises();
   await wrapper.trigger('mouseenter');
@@ -160,12 +166,12 @@ it('asks for a preview only once the thumbnail comes into view', async () => {
       disconnect = disconnect;
     },
   );
-  const wrapper = mount(FileThumbnail, { props: { file } });
+  const wrapper = mount(FileThumbnail, { props: { file: photo } });
   await flushPromises();
-  expect(wrapper.get('img').attributes('src')).toBe(documentIcon);
+  expect(wrapper.get('img').attributes('src')).toBe(imageIcon);
   reveal([{ isIntersecting: false } as IntersectionObserverEntry], {} as IntersectionObserver);
   await flushPromises();
-  expect(wrapper.get('img').attributes('src')).toBe(documentIcon);
+  expect(wrapper.get('img').attributes('src')).toBe(imageIcon);
   reveal([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver);
   await flushPromises();
   expect(wrapper.get('img').attributes('src')).toContain('api/previews?');

@@ -33,7 +33,7 @@ const PREVIEW_DIRECTORY: &str = "previews";
 
 pub const DEFAULT_PREVIEW_CACHE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 
-const PREVIEW_FORMAT: &str = "v2";
+const PREVIEW_FORMAT: &str = "v3";
 const PREVIEW_JPEG_QUALITY: u8 = 80;
 const MAX_SVG_PREVIEW_BYTES: u64 = 8 * 1024 * 1024;
 
@@ -694,7 +694,8 @@ impl Filesystem {
         }
     }
 
-    /// Preview of a file at the requested size, built once and then served from the cache.
+    /// Preview of an image at the requested size, built once and then served from the cache. Every
+    /// other file, and an image that cannot be decoded, has none.
     pub fn preview(&self, path: impl AsRef<Path>, size: PreviewSize) -> io::Result<Preview> {
         let source = self.resolve_existing(path)?;
         if let Some(preview) = self.find_preview(&source, size)? {
@@ -712,7 +713,10 @@ impl Filesystem {
                 return self.store_preview(base.with_extension(extension), bytes, extension);
             }
         }
-        self.cached_poster(&source, kind, size)
+        Err(io::Error::new(
+            ErrorKind::NotFound,
+            "no preview for this file",
+        ))
     }
 
     /// Cached preview, without building it. Cheap and never waits for image decoding.
@@ -1045,21 +1049,6 @@ impl Filesystem {
                 modified: None,
             })
             .collect()
-    }
-
-    fn cached_poster(
-        &self,
-        source: &Path,
-        kind: FileKind,
-        size: PreviewSize,
-    ) -> io::Result<Preview> {
-        let base = self.preview_base(source, &kind, size)?;
-        let label = source.file_name().and_then(OsStr::to_str).unwrap_or("File");
-        self.store_preview(
-            base.with_extension("svg"),
-            poster_svg(label, &kind).into_bytes(),
-            "svg",
-        )
     }
 
     /// Cache path of a preview, without its extension. The name hashes the cache format, the path
@@ -1472,29 +1461,6 @@ fn content_type(extension: &str) -> &'static str {
         "jpg" => "image/jpeg",
         _ => "image/svg+xml",
     }
-}
-
-fn poster_svg(label: &str, kind: &FileKind) -> String {
-    let (symbol, color) = match kind {
-        FileKind::Archive => ("ARCHIVE", "#a67c52"),
-        FileKind::Document => ("DOCUMENT", "#22a7f0"),
-        FileKind::Folder => ("FOLDER", "#4da3ff"),
-        FileKind::Video => ("VIDEO", "#7357e8"),
-        _ => ("FILE", "#718096"),
-    };
-    format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"640\" height=\"400\" viewBox=\"0 0 640 400\"><rect width=\"640\" height=\"400\" rx=\"28\" fill=\"#111827\"/><rect x=\"72\" y=\"76\" width=\"496\" height=\"248\" rx=\"20\" fill=\"{color}\" opacity=\".2\"/><text x=\"320\" y=\"190\" text-anchor=\"middle\" fill=\"{color}\" font-family=\"Arial, sans-serif\" font-size=\"34\" font-weight=\"700\">{symbol}</text><text x=\"320\" y=\"246\" text-anchor=\"middle\" fill=\"#f8fafc\" font-family=\"Arial, sans-serif\" font-size=\"24\">{}</text></svg>",
-        escape_xml(label)
-    )
-}
-
-fn escape_xml(value: &str) -> String {
-    value
-        .replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('\"', "&quot;")
-        .replace('\'', "&apos;")
 }
 
 fn validate_name(name: &str) -> io::Result<()> {

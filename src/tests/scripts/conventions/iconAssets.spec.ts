@@ -14,6 +14,7 @@ describe('SVG interface assets', () => {
       'src/assets/icons/thumbnail-document.svg',
       'src/assets/icons/thumbnail-file.svg',
       'src/assets/icons/thumbnail-image.svg',
+      'src/assets/icons/thumbnail-text.svg',
       'src/assets/icons/thumbnail-video.svg',
     ];
 
@@ -21,7 +22,7 @@ describe('SVG interface assets', () => {
       expect(existsSync(asset)).toBe(true);
       expect(readFileSync(asset, 'utf8')).toContain('<svg');
     });
-    expect(thumbnail).toContain('fileIcons');
+    expect(thumbnail).toContain('fileIconOf');
     expect(thumbnail).not.toContain('const symbols');
   });
 

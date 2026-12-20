@@ -22,3 +22,23 @@ it('opens the side menu from the header on a phone only, and the settings on eve
   await wrapper.get('.header_menu_button').trigger('click');
   expect(context.openSidebar).toHaveBeenCalledTimes(1);
 });
+
+it('shows the bar of the path everywhere but in the trash', async () => {
+  const { context } = desktopContext();
+  const wrapper = mount(DesktopHeader, {
+    global: {
+      provide: { [desktopExplorerContextKey as symbol]: context },
+      stubs: { FolderBreadcrumb: true },
+    },
+  });
+  expect(wrapper.find('folder-breadcrumb-stub').exists()).toBe(true);
+
+  context.activeNavigation.value = 'trash';
+  await wrapper.vm.$nextTick();
+  expect(wrapper.find('folder-breadcrumb-stub').exists()).toBe(false);
+  expect(wrapper.find('h1').exists()).toBe(true);
+
+  context.activeNavigation.value = 'favorites';
+  await wrapper.vm.$nextTick();
+  expect(wrapper.find('folder-breadcrumb-stub').exists()).toBe(true);
+});

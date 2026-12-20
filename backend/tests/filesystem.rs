@@ -618,17 +618,29 @@ fn a_preview_keeps_its_name_from_one_build_to_the_next() {
 }
 
 #[test]
-fn caches_a_safe_poster_for_non_image_files() {
+fn only_readable_images_have_a_preview() {
     let root = test_root();
-    fs::write(root.join("clip.mp4"), b"not a real video").unwrap();
+    for name in ["clip.mp4", "notes.txt", "backup.zip", "broken.png"] {
+        fs::write(root.join(name), b"not an image").unwrap();
+    }
+    image::RgbImage::from_pixel(8, 8, image::Rgb([1, 2, 3]))
+        .save(root.join("photo.png"))
+        .unwrap();
     let filesystem = Filesystem::new(&root).unwrap();
 
-    let first = filesystem.preview("clip.mp4", PreviewSize::Large).unwrap();
-    let second = filesystem.preview("clip.mp4", PreviewSize::Large).unwrap();
+    for name in ["clip.mp4", "notes.txt", "backup.zip", "broken.png"] {
+        assert_eq!(
+            filesystem
+                .preview(name, PreviewSize::Large)
+                .unwrap_err()
+                .kind(),
+            ErrorKind::NotFound,
+            "{name}"
+        );
+    }
+    assert_eq!(filesystem.preview_cache_items().unwrap(), 0);
 
-    assert_eq!(first.content_type, "image/svg+xml");
-    assert!(String::from_utf8(first.bytes).unwrap().contains("VIDEO"));
-    assert!(second.cache_hit);
+    filesystem.preview("photo.png", PreviewSize::Large).unwrap();
     assert_eq!(
         filesystem
             .list_directory(".fs-explorer-cache")
@@ -659,19 +671,20 @@ fn serves_svg_images_as_real_previews() {
 }
 
 #[test]
-fn gives_an_oversized_svg_the_poster_of_images() {
+fn refuses_the_preview_of_an_oversized_svg() {
     let root = test_root();
     let mut drawing = br#"<svg xmlns="http://www.w3.org/2000/svg">"#.to_vec();
     drawing.resize(MAX_SVG_PREVIEW_BYTES as usize + 1, b' ');
     fs::write(root.join("huge.svg"), drawing).unwrap();
     let filesystem = Filesystem::new(&root).unwrap();
 
-    let preview = filesystem.preview("huge.svg", PreviewSize::Large).unwrap();
-
-    assert!(preview.bytes.len() < 64 * 1024);
-    assert!(String::from_utf8(preview.bytes)
-        .unwrap()
-        .contains("huge.svg"));
+    assert_eq!(
+        filesystem
+            .preview("huge.svg", PreviewSize::Large)
+            .unwrap_err()
+            .kind(),
+        ErrorKind::NotFound
+    );
     fs::remove_dir_all(root).unwrap();
 }
 

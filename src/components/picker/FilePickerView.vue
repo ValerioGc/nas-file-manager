@@ -7,7 +7,7 @@ import closeIcon from '@/assets/icons/close.svg?url';
 import folderUpIcon from '@/assets/icons/folder-up.svg?url';
 import homeIcon from '@/assets/icons/home.svg?url';
 import folderIcon from '@/assets/icons/thumbnail-folder.svg?url';
-import fileIcon from '@/assets/icons/thumbnail-file.svg?url';
+import newFileIcon from '@/assets/icons/thumbnail-text.svg?url';
 import gridIcon from '@/assets/icons/grid.svg?url';
 import listIcon from '@/assets/icons/list.svg?url';
 import newFolderIcon from '@/assets/icons/new-folder.svg?url';
@@ -32,6 +32,7 @@ import type { FileEntry } from '@/types/files';
 import type { VolumeInfo } from '@/types/storage';
 import { messageOf } from '@/utils/errors';
 import { filterHiddenEntries } from '@/utils/fileDisplay';
+import { fileIconOf } from '@/utils/fileIcons';
 
 const { t } = useI18n();
 const { preferences } = usePreferences();
@@ -343,7 +344,7 @@ onMounted(() => {
           :disabled="path === '/' || loading"
           @click="startCreating('file')"
         >
-          <img class="icon_asset" :src="fileIcon" alt="" aria-hidden="true" />
+          <img class="icon_asset" :src="newFileIcon" alt="" aria-hidden="true" />
         </button>
         <span class="toolbar_divider" aria-hidden="true"></span>
         <fieldset class="view_switcher">
@@ -393,12 +394,7 @@ onMounted(() => {
           @click="choose(entry)"
         >
           <FileThumbnail v-if="view === 'grid'" class="file_picker_thumbnail" :file="entry" />
-          <img
-            v-else
-            :src="entry.kind === 'folder' ? folderIcon : fileIcon"
-            alt=""
-            aria-hidden="true"
-          />
+          <img v-else :src="fileIconOf(entry)" alt="" aria-hidden="true" />
           <span>{{ entry.name }}</span>
           <small v-if="searchQuery">{{ readablePath(entry.path) }}</small>
         </button>

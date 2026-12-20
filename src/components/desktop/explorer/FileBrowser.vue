@@ -585,6 +585,14 @@ async function handleContextAction(action: ContextAction) {
   &::-webkit-scrollbar {
     display: none;
   }
+
+  // In the list only the rows scroll, so they never pass behind the column names. The launcher
+  // shows through the page, and no background of the header would match it.
+  &:has(> .file_list) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
 }
 
 .file_browser_empty {
@@ -603,13 +611,10 @@ async function handleContextAction(action: ContextAction) {
 }
 
 .list_header {
-  position: sticky;
-  z-index: 2;
-  top: 0;
+  flex: none;
   min-height: 40px;
   padding: 0 16px 9px;
   color: var(--muted);
-  background: var(--nas-background);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -617,11 +622,16 @@ async function handleContextAction(action: ContextAction) {
 }
 
 .file_list {
-  display: grid;
-  overflow: hidden;
+  min-height: 0;
+  overflow-y: auto;
   border: 1px solid var(--border);
   border-radius: 14px;
   background: var(--surface);
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .file_row {

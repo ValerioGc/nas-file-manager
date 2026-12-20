@@ -326,14 +326,19 @@ async fn api_maps_common_filesystem_errors_to_http_statuses() {
 }
 
 #[tokio::test]
-async fn serves_cached_preview_content() {
+async fn serves_the_preview_of_an_image_and_none_of_other_files() {
     let (filesystem, root) = test_filesystem();
-    fs::write(root.join("clip.mp4"), "video").unwrap();
+    fs::write(
+        root.join("logo.svg"),
+        r#"<svg xmlns="http://www.w3.org/2000/svg"/>"#,
+    )
+    .unwrap();
+    fs::write(root.join("notes.txt"), "text").unwrap();
 
-    let response = router(filesystem)
+    let response = router(filesystem.clone())
         .oneshot(
             Request::builder()
-                .uri("/api/previews?path=clip.mp4")
+                .uri("/api/previews?path=logo.svg")
                 .body(Body::empty())
                 .unwrap(),
         )
@@ -346,6 +351,17 @@ async fn serves_cached_preview_content() {
         "image/svg+xml"
     );
     assert_eq!(response.headers().get(CACHE_CONTROL).unwrap(), "no-cache");
+
+    let response = router(filesystem)
+        .oneshot(
+            Request::builder()
+                .uri("/api/previews?path=notes.txt")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
     fs::remove_dir_all(root).unwrap();
 }
 

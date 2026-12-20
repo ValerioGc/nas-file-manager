@@ -8,7 +8,7 @@ import EmptyPlaceholder from '@/components/common/EmptyPlaceholder.vue';
 import { useI18n } from '@/i18n';
 import type { ArchiveFailure, FileEntry } from '@/types/files';
 import { listArchive } from '@/services/filesystem';
-import { fileIcons } from '@/utils/fileIcons';
+import { fileIconOf } from '@/utils/fileIcons';
 import formatSize from '@/utils/fileUtils';
 import { messageOf } from '@/utils/errors';
 
@@ -199,7 +199,7 @@ function close() {
           <tr v-for="entry in rows" :key="entry.path" class="archive_dialog_entry">
             <td>
               <span class="archive_dialog_name" :title="entry.path">
-                <img :src="fileIcons[entry.kind]" alt="" aria-hidden="true" />
+                <img :src="fileIconOf(entry)" alt="" aria-hidden="true" />
                 <span>{{ entry.name }}</span>
                 <small v-if="entry.parent">{{ entry.parent }}</small>
               </span>

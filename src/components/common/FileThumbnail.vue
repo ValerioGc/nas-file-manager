@@ -6,7 +6,7 @@ import { usePreferences } from '@/composables/usePreferences';
 import { useShares } from '@/composables/useShares';
 import { downloadUrl, getVideoFramePreview, previewUrl } from '@/services/filesystem';
 import type { FileEntry } from '@/types/files';
-import { fileIcons } from '@/utils/fileIcons';
+import { fileIconOf, isTextFile } from '@/utils/fileIcons';
 
 import shareIcon from '@/assets/icons/share.svg?url';
 import silentTrack from '@/assets/media/silent-preview.vtt?url';
@@ -15,6 +15,7 @@ const props = defineProps<{ file: FileEntry }>();
 const { preferences } = usePreferences();
 const { isShared } = useShares();
 const { t } = useI18n();
+const hasPreview = computed(() => props.file.kind === 'image' || props.file.kind === 'video');
 const shared = computed(() => props.file.kind === 'folder' && isShared(props.file.path));
 const previewSrc = ref<string | null>(null);
 const animatedSrc = ref<string | null>(null);
@@ -55,7 +56,7 @@ watch(
     previewSrc.value = null;
     stopAnimatedPreview();
     isPreviewLoading.value = false;
-    if (props.file.kind === 'folder' || !preferences.value.generatePreviews || !visible.value) {
+    if (!hasPreview.value || !preferences.value.generatePreviews || !visible.value) {
       return;
     }
 
@@ -120,7 +121,7 @@ onBeforeUnmount(() => {
   <span
     ref="thumbnail"
     class="file_thumbnail"
-    :class="file.kind"
+    :class="isTextFile(file) ? 'document' : file.kind"
     @mouseenter="startAnimatedPreview"
     @mouseleave="stopAnimatedPreview"
     @focusin="startAnimatedPreview"
@@ -148,7 +149,13 @@ onBeforeUnmount(() => {
       @load="previewLoaded"
       @error="previewFailed"
     />
-    <img v-else-if="!isPreviewLoading" :src="fileIcons[file.kind]" alt="" loading="lazy" />
+    <img
+      v-else-if="!isPreviewLoading"
+      class="file_thumbnail_icon"
+      :src="fileIconOf(file)"
+      alt=""
+      loading="lazy"
+    />
     <svg
       v-if="shared"
       class="file_thumbnail_shared"
@@ -181,12 +188,30 @@ onBeforeUnmount(() => {
     background: #fff5dc;
   }
 
+  &.archive {
+    background: color-mix(in srgb, #e5a23b 18%, transparent);
+  }
+
+  &.document {
+    background: color-mix(in srgb, #4c7df0 16%, transparent);
+  }
+
+  &.file {
+    background: var(--surface-soft);
+  }
+
   img,
   video {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
+  }
+
+  .file_thumbnail_icon {
+    width: 78%;
+    height: 78%;
+    object-fit: contain;
   }
 
   // Corner badge with the share symbol masked in the surface colour.

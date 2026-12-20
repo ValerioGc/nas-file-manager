@@ -475,6 +475,7 @@ test('a deleted file goes to the trash of its disk and comes back from there', a
 
     await page.getByTestId('nav_trash').click();
     await expect(page.getByTestId('trash_view')).toContainText('Items stay here 30 days');
+    await expect(page.getByRole('navigation', { name: 'Current path' })).toHaveCount(0);
     await page.getByTestId('trash_entry_Documents').getByRole('button').first().click();
     await expect(page.getByTestId('trash_entry_Documents/e2e-trashed.txt')).toBeVisible();
     await page.screenshot({ path: '/tmp/nas-explorer-trash.png', fullPage: true });
@@ -482,6 +483,7 @@ test('a deleted file goes to the trash of its disk and comes back from there', a
     await expect(page.getByTestId('trash_entry_Documents/e2e-trashed.txt')).toHaveCount(0);
 
     await page.getByTestId('nav_all-files').click();
+    await expect(page.getByRole('navigation', { name: 'Current path' })).toBeVisible();
     await page.goto('/?path=%2FDocuments');
     await expect(page.locator('.file_row').filter({ hasText: 'e2e-trashed.txt' })).toBeVisible();
   } finally {
@@ -612,4 +614,33 @@ test('unlocks a protected archive and lists its files in place of the password',
   } finally {
     await page.request.delete(`/api/files?${query}`);
   }
+});
+
+test('keeps the column names above the rows while the list scrolls', async ({ page }) => {
+  const files = Array.from({ length: 40 }, (_, index) => ({
+    name: `photo-${index}.txt`,
+    path: `/Documents/photo-${index}.txt`,
+    kind: 'document',
+    hidden: false,
+    size: 10,
+    modified: 1,
+  }));
+  await page.route('**/api/files?path=Documents', (route) => route.fulfill({ json: files }));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Documents', exact: true }).first().click();
+
+  const header = page.locator('.list_header');
+  const list = page.locator('.file_list');
+  await expect(list.locator('.file_row')).toHaveCount(40);
+  const before = await header.boundingBox();
+  await list.hover();
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => list.evaluate((element) => element.scrollTop)).toBeGreaterThan(200);
+
+  const after = await header.boundingBox();
+  const rows = await list.boundingBox();
+  expect(after).toEqual(before);
+  expect(rows!.y).toBeGreaterThanOrEqual(after!.y + after!.height);
+  await list.locator('.file_row').last().scrollIntoViewIfNeeded();
+  await expect(list.locator('.file_row').last()).toBeInViewport({ ratio: 1 });
 });
