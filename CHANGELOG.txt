@@ -2,6 +2,12 @@
 
 All notable changes to nas-file-manager are documented in this file.
 
+## [0.9.6]
+
+### Changed
+
+- Update dependencies and add sync icon.
+
 ## [0.9.5]
 
 ### Changed
