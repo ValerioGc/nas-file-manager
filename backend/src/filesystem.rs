@@ -25,7 +25,8 @@ use crate::trash::{TRASH_DIRECTORY, TRASH_OFF};
 /// Preview folder next to the files in development. It is never listed, searched or indexed.
 pub const CACHE_DIRECTORY: &str = ".fs-explorer-cache";
 /// Marker and exclusions of a synced folder. Without them the sync stops or takes the trash too.
-const SYNC_FILES: [&str; 2] = [".stfolder", ".stignore"];
+const SYNC_MARKER: &str = ".stfolder";
+const SYNC_FILES: [&str; 2] = [SYNC_MARKER, ".stignore"];
 const MAX_SEARCH_RESULTS_PER_VOLUME: usize = 2_000;
 const MAX_SEARCH_VISITED_ENTRIES_PER_VOLUME: usize = 10_000;
 const MAX_SEARCH_SCAN_DEPTH: usize = 12;
@@ -50,6 +51,9 @@ pub struct FileEntry {
     pub path: String,
     pub kind: FileKind,
     pub hidden: bool,
+    /// A folder kept in sync with a computer. Syncthing puts its marker there and takes it away
+    /// with the sync.
+    pub synced: bool,
     pub size: Option<u64>,
     pub modified: Option<u64>,
 }
@@ -624,18 +628,23 @@ impl Filesystem {
     /// Destination of an upload, checked like `write_file`, and the hidden partial file next to it
     /// on the same disk, so finishing is a link or a rename.
     pub fn upload_paths(&self, path: impl AsRef<Path>) -> io::Result<(PathBuf, PathBuf)> {
-        static NEXT: AtomicU64 = AtomicU64::new(0);
         let destination = self.resolve_new(path)?;
+        let partial = Self::partial_beside(&destination)?;
+        Ok((destination, partial))
+    }
+
+    /// A hidden name beside `destination`, on the same disk, for content not yet complete.
+    pub(crate) fn partial_beside(destination: &Path) -> io::Result<PathBuf> {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
         let name = destination
             .file_name()
             .ok_or_else(|| io::Error::new(ErrorKind::InvalidInput, "path has no name"))?
             .to_string_lossy();
-        let partial = destination.with_file_name(format!(
+        Ok(destination.with_file_name(format!(
             ".{name}.part-{}-{}",
             std::process::id(),
             NEXT.fetch_add(1, Ordering::Relaxed)
-        ));
-        Ok((destination, partial))
+        )))
     }
 
     /// Moves a finished upload into place without replacing a file that appeared meanwhile. The
@@ -903,6 +912,7 @@ impl Filesystem {
             path: self.display_path(&path)?,
             kind: file_kind(&path, metadata.is_dir()),
             hidden: is_hidden(&path, metadata),
+            synced: metadata.is_dir() && path.join(SYNC_MARKER).is_dir(),
             size: metadata.is_file().then_some(metadata.len()),
             modified: metadata
                 .modified()
@@ -1045,6 +1055,7 @@ impl Filesystem {
                 path: volume.id.clone(),
                 kind: FileKind::Folder,
                 hidden: false,
+                synced: false,
                 size: None,
                 modified: None,
             })
@@ -1386,6 +1397,7 @@ fn append_archive_entry(
             .split('/')
             .next_back()
             .is_some_and(|value| value.starts_with('.')),
+        synced: false,
         size: if is_directory { None } else { size },
         modified: None,
     });

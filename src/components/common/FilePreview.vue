@@ -140,7 +140,9 @@ function formatCount(message: string, count: number) {
     <div v-if="singleFile" class="preview_content">
       <FileThumbnail class="details_thumbnail" :file="singleFile" />
       <div class="preview_title">
-        <h2>{{ getDisplayFileName(singleFile, preferences.showFileExtensions) }}</h2>
+        <h2 class="nas_selectable">
+          {{ getDisplayFileName(singleFile, preferences.showFileExtensions) }}
+        </h2>
         <p class="muted">{{ singleFile.kind === 'folder' ? t.folders : t.file }}</p>
       </div>
       <dl class="details">
@@ -154,7 +156,7 @@ function formatCount(message: string, count: number) {
         </div>
         <div>
           <dt>{{ t.pathLabel }}</dt>
-          <dd>{{ singleFile.path }}</dd>
+          <dd class="nas_selectable">{{ singleFile.path }}</dd>
         </div>
       </dl>
     </div>

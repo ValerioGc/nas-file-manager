@@ -14,6 +14,7 @@ export function notifyNasShell(
 }
 
 const IMAGE_VIEWER = 'nas-picture-manager';
+const TEXT_EDITOR = 'nas-text-editor';
 
 /** The formats the image application opens. */
 const IMAGE_EXTENSIONS = new Set([
@@ -33,13 +34,22 @@ export function isViewableImage(name: string): boolean {
   return IMAGE_EXTENSIONS.has(extension.toLowerCase());
 }
 
-/** Opens an image in its application. Returns false when the launcher cannot be asked to. */
-export function openImage(path: string): boolean {
+function openIn(app: string, path: string): boolean {
   try {
-    return shell.openApp(IMAGE_VIEWER, `?${new URLSearchParams({ path })}`);
+    return shell.openApp(app, `?${new URLSearchParams({ path })}`);
   } catch {
     return false;
   }
+}
+
+/** Opens an image in its application. Returns false when the launcher cannot be asked to. */
+export function openImage(path: string): boolean {
+  return openIn(IMAGE_VIEWER, path);
+}
+
+/** Opens a text in its application. Returns false when the launcher cannot be asked to. */
+export function openText(path: string): boolean {
+  return openIn(TEXT_EDITOR, path);
 }
 
 /** Asks the launcher for a desktop shortcut to a folder. */

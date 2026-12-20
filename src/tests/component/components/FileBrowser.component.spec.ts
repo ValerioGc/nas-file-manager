@@ -8,7 +8,7 @@ import ContextMenu from '@/components/common/ContextMenu.vue';
 import { desktopExplorerContextKey } from '@/composables/useDesktopExplorerContext';
 import { useFavorites } from '@/composables/useFavorites';
 import { clearDraggedFiles } from '@/composables/useFileDragAndDrop';
-import { notifyNasShell, openImage, requestFolderShortcut } from '@/services/nasShell';
+import { notifyNasShell, openImage, openText, requestFolderShortcut } from '@/services/nasShell';
 import { nasContextActive } from '@/composables/useNasLauncherContext';
 import { file, folder, archive } from '../../helpers/fixtures';
 import { desktopContext, dataTransfer } from '../../helpers/desktopContext';
@@ -16,6 +16,7 @@ vi.mock('@/services/nasShell', async (original) => ({
   ...(await original<typeof import('@/services/nasShell')>()),
   notifyNasShell: vi.fn(() => false),
   openImage: vi.fn(() => true),
+  openText: vi.fn(() => true),
   requestFolderShortcut: vi.fn(async () => ({ success: true })),
 }));
 beforeEach(() => {
@@ -217,6 +218,21 @@ it('opens an image with a double click, and says when it cannot', async () => {
   await rows()[0].trigger('dblclick');
   expect(wrapper.get('output').text()).toBe('Could not open the image');
   expect(wrapper.emitted('select-files')?.at(-1)).toEqual([[]]);
+});
+
+it('opens a text file with a double click, and says when it cannot', async () => {
+  const { wrapper, entries } = browser();
+  const text = { ...file, name: 'Notes.TXT', path: '/docs/Notes & ideas.TXT' };
+  entries.value = [text];
+  await flushPromises();
+  vi.mocked(openImage).mockClear();
+  await wrapper.get('.file_row').trigger('dblclick');
+  expect(openText).toHaveBeenCalledWith(text.path);
+  expect(openImage).not.toHaveBeenCalled();
+  expect(wrapper.find('output').exists()).toBe(false);
+  vi.mocked(openText).mockReturnValueOnce(false);
+  await wrapper.get('.file_row').trigger('dblclick');
+  expect(wrapper.get('output').text()).toBe('Could not open the text file');
 });
 
 it('opens details, applies selection actions and uses a modal on narrow screens', async () => {

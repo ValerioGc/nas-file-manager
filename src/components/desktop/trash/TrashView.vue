@@ -240,7 +240,7 @@ onMounted(load);
               />
             </button>
             <span v-else class="trash_toggle"></span>
-            <span class="trash_name" :title="entry.path">{{ entry.name }}</span>
+            <span class="trash_name nas_selectable" :title="entry.path">{{ entry.name }}</span>
             <span class="trash_size">{{ formatSize(entry.size) }}</span>
             <span class="trash_date">{{ dates.format(entry.deletedAt * 1000) }}</span>
             <span class="trash_actions">

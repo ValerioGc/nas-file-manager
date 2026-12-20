@@ -116,7 +116,7 @@ function confirmConflicts() {
     <div class="conflict_dialog_list">
       <div v-for="conflict in conflicts" :key="conflict.file.path" class="conflict_item">
         <div class="conflict_item_copy">
-          <strong>{{ conflict.file.name }}</strong>
+          <strong class="nas_selectable">{{ conflict.file.name }}</strong>
           <small>{{ t.conflictExisting }}: {{ conflict.existing.path }}</small>
         </div>
         <label class="conflict_item_choice">

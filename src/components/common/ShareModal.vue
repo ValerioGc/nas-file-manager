@@ -125,7 +125,7 @@ function stopSharing() {
         </span>
         <div>
           <h2>{{ t.shareTitle }}</h2>
-          <p class="share_modal_folder">{{ folder.name }}</p>
+          <p class="share_modal_folder nas_selectable">{{ folder.name }}</p>
         </div>
         <button
           class="icon_button share_modal_close"

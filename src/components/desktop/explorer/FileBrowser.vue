@@ -27,7 +27,8 @@ import { useFavorites } from '@/composables/useFavorites';
 import { useI18n } from '@/i18n';
 import { nasContextActive } from '@/composables/useNasLauncherContext';
 import { formatModified } from '@/services/filesystem';
-import { isViewableImage, openImage, requestFolderShortcut } from '@/services/nasShell';
+import { isTextFile } from '@/utils/fileIcons';
+import { isViewableImage, openImage, openText, requestFolderShortcut } from '@/services/nasShell';
 import { reportSuccess } from '@/services/notices';
 import type { ContextAction } from '@/types/actions';
 import type { FileEntry } from '@/types/files';
@@ -160,11 +161,14 @@ function toggleFileFavorite(file: FileEntry) {
   toggleFavorites([file]);
 }
 
-function viewImage(file: FileEntry) {
-  if (!isViewableImage(file.name)) {
+function openInApp(file: FileEntry) {
+  if (isViewableImage(file.name)) {
+    shortcutNotice.value = openImage(file.path) ? '' : t.value.imageNotOpened;
+  } else if (isTextFile(file)) {
+    shortcutNotice.value = openText(file.path) ? '' : t.value.textNotOpened;
+  } else {
     return;
   }
-  shortcutNotice.value = openImage(file.path) ? '' : t.value.imageNotOpened;
   if (isNarrowDesktop.value) {
     clearSelection();
   }
@@ -176,7 +180,7 @@ function handleFileDoubleClick(file: FileEntry) {
     return;
   }
   if (file.kind !== 'folder') {
-    viewImage(file);
+    openInApp(file);
     return;
   }
   clearSelection();

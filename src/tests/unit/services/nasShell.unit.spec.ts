@@ -3,6 +3,7 @@ import {
   isViewableImage,
   notifyNasShell,
   openImage,
+  openText,
   requestFolderShortcut,
   sendPickedFiles,
 } from '@/services/nasShell';
@@ -75,6 +76,12 @@ it('asks for the image application with the path of the image', () => {
     window.location.origin,
   );
   expect(openImage(`/${'a'.repeat(2048)}`)).toBe(false);
+
+  expect(openText('/disk/notes.txt')).toBe(true);
+  expect(parent.postMessage).toHaveBeenLastCalledWith(
+    { nas: 1, type: 'open', app: 'nas-text-editor', location: '?path=%2Fdisk%2Fnotes.txt' },
+    window.location.origin,
+  );
 });
 
 it('resolves a shortcut only after a matching shell reply, and says why it failed', async () => {

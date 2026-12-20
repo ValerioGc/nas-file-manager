@@ -10,6 +10,7 @@ use axum::{
     routing::get,
     Router,
 };
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tower::ServiceExt;
 
 use std::path::Path;
@@ -185,6 +186,17 @@ fn finds_the_interface_configured_or_beside_the_binary() {
     assert!(package_dist(None, Path::new("app")).is_err());
 }
 
+async fn request(socket: &Path, accepted: &str) -> String {
+    let mut stream = tokio::net::UnixStream::connect(socket).await.unwrap();
+    let request = format!(
+        "GET /app.js HTTP/1.1\r\nHost: nas\r\nAccept-Encoding: {accepted}\r\nConnection: close\r\n\r\n"
+    );
+    stream.write_all(request.as_bytes()).await.unwrap();
+    let mut answer = String::new();
+    stream.read_to_string(&mut answer).await.unwrap();
+    answer
+}
+
 #[tokio::test]
 async fn serves_the_interface_on_its_socket_until_stopped() {
     let dir = temp_dir();
@@ -202,6 +214,8 @@ async fn serves_the_interface_on_its_socket_until_stopped() {
     let dist = dir.join("dist");
     fs::create_dir_all(&dist).unwrap();
     fs::write(dist.join("index.html"), "page").unwrap();
+    fs::write(dist.join("app.js"), "script").unwrap();
+    fs::write(dist.join("app.js.gz"), "gzip copy").unwrap();
     let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
     let check = async {
         for _ in 0..200 {
@@ -210,17 +224,21 @@ async fn serves_the_interface_on_its_socket_until_stopped() {
             }
             tokio::time::sleep(std::time::Duration::from_millis(5)).await;
         }
-        let listening = socket.exists();
+        let plain = request(&socket, "identity").await;
+        let compressed = request(&socket, "gzip").await;
         stop.send(()).unwrap();
-        listening
+        (plain, compressed)
     };
-    let (served, listening) = tokio::join!(
+    let (served, (plain, compressed)) = tokio::join!(
         serve_socket(&socket_path, router(), dist, async {
             let _ = stopped.await;
         }),
         check
     );
     assert!(served.is_ok());
-    assert!(listening);
+    assert!(plain.ends_with("script"));
+    assert!(!plain.contains("content-encoding"));
+    assert!(compressed.ends_with("gzip copy"));
+    assert!(compressed.contains("content-encoding: gzip"));
     fs::remove_dir_all(dir).unwrap();
 }

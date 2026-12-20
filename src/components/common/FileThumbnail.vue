@@ -9,6 +9,7 @@ import type { FileEntry } from '@/types/files';
 import { fileIconOf, isTextFile } from '@/utils/fileIcons';
 
 import shareIcon from '@/assets/icons/share.svg?url';
+import syncIcon from '@/assets/icons/sync.svg?url';
 import silentTrack from '@/assets/media/silent-preview.vtt?url';
 
 const props = defineProps<{ file: FileEntry }>();
@@ -16,7 +17,15 @@ const { preferences } = usePreferences();
 const { isShared } = useShares();
 const { t } = useI18n();
 const hasPreview = computed(() => props.file.kind === 'image' || props.file.kind === 'video');
-const shared = computed(() => props.file.kind === 'folder' && isShared(props.file.path));
+const badges = computed(() => {
+  if (props.file.kind !== 'folder') {
+    return [];
+  }
+  return [
+    { id: 'shared', icon: shareIcon, label: t.value.sharedBadge, shown: isShared(props.file.path) },
+    { id: 'synced', icon: syncIcon, label: t.value.syncedBadge, shown: props.file.synced === true },
+  ].filter((badge) => badge.shown);
+});
 const previewSrc = ref<string | null>(null);
 const animatedSrc = ref<string | null>(null);
 const isPreviewLoading = ref(false);
@@ -156,22 +165,26 @@ onBeforeUnmount(() => {
       alt=""
       loading="lazy"
     />
-    <svg
-      v-if="shared"
-      class="file_thumbnail_shared"
-      viewBox="0 0 100 100"
-      :aria-label="t.sharedBadge"
-      data-testid="shared_badge"
-    >
-      <title>{{ t.sharedBadge }}</title>
-      <rect
-        x="18%"
-        y="18%"
-        width="64%"
-        height="64%"
-        :style="{ '--share-icon': `url(${JSON.stringify(shareIcon)})` }"
-      />
-    </svg>
+    <span v-if="badges.length" class="file_thumbnail_badges">
+      <svg
+        v-for="badge in badges"
+        :key="badge.id"
+        class="file_thumbnail_badge"
+        :class="badge.id"
+        viewBox="0 0 100 100"
+        :aria-label="badge.label"
+        :data-testid="`${badge.id}_badge`"
+      >
+        <title>{{ badge.label }}</title>
+        <rect
+          x="18%"
+          y="18%"
+          width="64%"
+          height="64%"
+          :style="{ '--badge-icon': `url(${JSON.stringify(badge.icon)})` }"
+        />
+      </svg>
+    </span>
   </span>
 </template>
 
@@ -214,13 +227,19 @@ onBeforeUnmount(() => {
     object-fit: contain;
   }
 
-  // Corner badge with the share symbol masked in the surface colour.
-  &_shared {
+  // Corner badges with their symbol masked in the surface colour.
+  &_badges {
     position: absolute;
     right: 6%;
     bottom: 6%;
-    width: 42%;
-    max-width: 22px;
+    display: flex;
+    justify-content: flex-end;
+    width: 88%;
+  }
+
+  &_badge {
+    width: 48%;
+    max-width: 24px;
     min-width: 12px;
     aspect-ratio: 1;
     border: 2px solid var(--surface);
@@ -229,7 +248,15 @@ onBeforeUnmount(() => {
 
     rect {
       fill: var(--surface);
-      mask: var(--share-icon) center / contain no-repeat;
+      mask: var(--badge-icon) center / contain no-repeat;
+    }
+
+    &.synced {
+      background: #4c7df0;
+
+      rect {
+        fill: #fff;
+      }
     }
   }
 

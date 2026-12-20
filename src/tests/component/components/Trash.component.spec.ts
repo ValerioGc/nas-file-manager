@@ -73,7 +73,7 @@ const confirm = () =>
 
 it('lists the trash of each disk with its tree, size and date', async () => {
   const wrapper = await view();
-  expect(wrapper.text()).toContain('Items stay here 30 days');
+  expect(wrapper.text()).toContain('Files are kept in the trash for 30 days');
   expect(wrapper.get('[data-testid="trash_disk_v-a"]').text()).toContain('Disk A');
   expect(wrapper.find('[data-testid="trash_disk_v-b"]').exists()).toBe(false);
   expect(wrapper.find('[data-testid="trash_entry_v-a/docs/a.pdf"]').exists()).toBe(false);
@@ -131,7 +131,7 @@ it('says when the trash is empty, off or cannot be read', async () => {
   useTrash().settings.value = { enabled: false, days: 30 };
   const empty = await view();
   expect(empty.get('[data-testid="trash_nothing"]').text()).toBe('The trash is empty');
-  expect(empty.text()).toContain('Trash off');
+  expect(empty.text()).toContain('Trash disabled');
   expect(empty.get('[data-testid="trash_empty"]').attributes('disabled')).toBeDefined();
   empty.unmount();
   vi.mocked(trashApi.listTrashDisks).mockRejectedValueOnce('offline');
@@ -221,7 +221,7 @@ it('offers to empty when disabling, updates its size and restores the days contr
 it('keeps existing items operable while disabled and hides navigation only after emptying', async () => {
   useTrash().settings.value = { enabled: false, days: 30 };
   const wrapper = await view();
-  expect(wrapper.text()).toContain('expire 30 days');
+  expect(wrapper.text()).toContain('can be restored for 30 days');
   const { context } = desktopContext();
   const aside = mount(AsideMenu, {
     props: {

@@ -5,6 +5,8 @@ export interface FileEntry {
   path: string;
   kind: FileKind;
   hidden?: boolean;
+  /** A folder kept in sync with a computer. */
+  synced?: boolean;
   size: number | null;
   modified: number | string | null;
 }

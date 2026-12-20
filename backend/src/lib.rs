@@ -1,4 +1,5 @@
 pub mod caches;
+pub mod contents;
 pub mod documents;
 pub mod filesystem;
 pub mod launcher;
@@ -132,6 +133,7 @@ pub fn router(filesystem: Filesystem) -> Router {
                 .patch(rename_entry)
                 .post(create_file),
         )
+        .route("/api/contents", contents::routes())
         .route("/api/directories", post(create_directory))
         .route("/api/copy", post(copy_entry))
         .route("/api/move", post(move_entry))

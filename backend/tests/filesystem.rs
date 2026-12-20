@@ -207,6 +207,34 @@ fn never_lists_or_finds_the_files_of_a_sync() {
 }
 
 #[test]
+fn says_which_folders_are_kept_in_sync() {
+    let root = test_root();
+    for folder in ["Foto/.stfolder", "Foto/2026", "Video"] {
+        fs::create_dir_all(root.join(folder)).unwrap();
+    }
+    fs::write(root.join("Video/.stfolder"), b"").unwrap();
+    fs::write(root.join("note.txt"), b"").unwrap();
+    let filesystem = Filesystem::new(&root).unwrap();
+    let synced = |path: &str| {
+        filesystem
+            .list_directory(path)
+            .unwrap()
+            .into_iter()
+            .filter(|entry| entry.synced)
+            .map(|entry| entry.name)
+            .collect::<Vec<_>>()
+    };
+
+    assert_eq!(synced(""), ["Foto"]);
+    assert!(synced("Foto").is_empty());
+    assert!(filesystem.search("foto").unwrap()[0].synced);
+
+    fs::remove_dir(root.join("Foto/.stfolder")).unwrap();
+    assert!(synced("").is_empty());
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn reads_storage_information_for_the_filesystem_root() {
     let root = test_root();
     let filesystem = Filesystem::new(&root).unwrap();

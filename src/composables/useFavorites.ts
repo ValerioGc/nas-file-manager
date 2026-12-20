@@ -19,7 +19,9 @@ export function useFavorites() {
     return favoritePaths.value.has(path);
   }
 
-  function addFavorite(entry: FileEntry) {
+  /** The entry stays saved as it is now, so it keeps no state that a sync may change later. */
+  function addFavorite(file: FileEntry) {
+    const entry = { ...file, synced: undefined };
     const existing = favorites.value.findIndex((favorite) => favorite.path === entry.path);
     if (existing >= 0) {
       favorites.value[existing] = entry;

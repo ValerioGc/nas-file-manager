@@ -11,7 +11,7 @@ import { useShares } from '@/composables/useShares';
 import { notifyNasShell } from '@/services/nasShell';
 import { confirmSharePassword, shareFolder, unshareFolder } from '@/services/shares';
 import type { SharedFolder } from '@/types/shares';
-import { folder } from '../../helpers/fixtures';
+import { file, folder } from '../../helpers/fixtures';
 import { desktopContext } from '../../helpers/desktopContext';
 
 vi.mock('@/services/shares', () => ({
@@ -162,6 +162,20 @@ it('marks a shared folder over its icon', async () => {
   const badge = thumbnail.get('svg[data-testid="shared_badge"]');
   expect(badge.attributes('aria-label')).toBe('Shared on the network');
   expect(badge.get('title').text()).toBe('Shared on the network');
+});
+
+it('marks a folder in sync over its icon, beside the mark of a shared one', async () => {
+  const marks = () =>
+    thumbnail.findAll('svg').map((badge) => [badge.classes().at(-1), badge.get('title').text()]);
+  const thumbnail = mount(FileThumbnail, { props: { file: { ...folder, synced: true } } });
+  expect(marks()).toEqual([['synced', 'In sync with a computer']]);
+
+  useShares().overview.value.shares = [shared];
+  await flushPromises();
+  expect(marks().map(([id]) => id)).toEqual(['shared', 'synced']);
+
+  await thumbnail.setProps({ file: { ...file, synced: true } });
+  expect(marks()).toEqual([]);
 });
 
 it('lists the shared folders after the favorites', async () => {

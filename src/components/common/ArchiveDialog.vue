@@ -131,7 +131,7 @@ function close() {
     <header class="archive_dialog_header">
       <img class="archive_dialog_icon" :src="archiveIcon" alt="" aria-hidden="true" />
       <div class="archive_dialog_title">
-        <h2 :title="archive?.name">{{ archive?.name }}</h2>
+        <h2 class="nas_selectable" :title="archive?.name">{{ archive?.name }}</h2>
         <p>{{ state === 'listed' && rows.length ? summary : t.archive }}</p>
       </div>
       <button
@@ -200,7 +200,7 @@ function close() {
             <td>
               <span class="archive_dialog_name" :title="entry.path">
                 <img :src="fileIconOf(entry)" alt="" aria-hidden="true" />
-                <span>{{ entry.name }}</span>
+                <span class="nas_selectable">{{ entry.name }}</span>
                 <small v-if="entry.parent">{{ entry.parent }}</small>
               </span>
             </td>

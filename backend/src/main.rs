@@ -136,7 +136,7 @@ async fn serve_socket(
     println!("FS Explorer listening on {socket_path}");
     axum::serve(
         nas_app_core::LauncherOnly::new(listener),
-        app.fallback_service(ServeDir::new(dist))
+        app.fallback_service(ServeDir::new(dist).precompressed_gzip())
             .layer(axum::middleware::from_fn(prevent_stale_page)),
     )
     .with_graceful_shutdown(shutdown)

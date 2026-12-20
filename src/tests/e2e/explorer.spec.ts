@@ -474,7 +474,9 @@ test('a deleted file goes to the trash of its disk and comes back from there', a
     await expect(page.locator('.file_row').filter({ hasText: 'e2e-trashed.txt' })).toHaveCount(0);
 
     await page.getByTestId('nav_trash').click();
-    await expect(page.getByTestId('trash_view')).toContainText('Items stay here 30 days');
+    await expect(page.getByTestId('trash_view')).toContainText(
+      'Files are kept in the trash for 30 days',
+    );
     await expect(page.getByRole('navigation', { name: 'Current path' })).toHaveCount(0);
     await page.getByTestId('trash_entry_Documents').getByRole('button').first().click();
     await expect(page.getByTestId('trash_entry_Documents/e2e-trashed.txt')).toBeVisible();
