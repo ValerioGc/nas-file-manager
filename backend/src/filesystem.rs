@@ -804,6 +804,39 @@ impl Filesystem {
         Ok(())
     }
 
+    /// Removes the saved previews of the images under `paths`, so none is left of a file that
+    /// is about to be encrypted. Folders are walked without following links.
+    pub(crate) fn forget_previews(&self, paths: &[PathBuf]) {
+        let mut pending = paths.to_vec();
+        let mut removed = false;
+        while let Some(path) = pending.pop() {
+            let Ok(metadata) = path.symlink_metadata() else {
+                continue;
+            };
+            if metadata.is_dir() {
+                if let Ok(children) = fs::read_dir(&path) {
+                    pending
+                        .extend(children.filter_map(|child| child.ok().map(|child| child.path())));
+                }
+                continue;
+            }
+            if !metadata.is_file() || !matches!(file_kind(&path, false), FileKind::Image) {
+                continue;
+            }
+            for size in [PreviewSize::Small, PreviewSize::Large] {
+                let Ok(base) = self.preview_base(&path, &FileKind::Image, size) else {
+                    continue;
+                };
+                for extension in ["jpg", "png", "svg"] {
+                    removed |= fs::remove_file(base.with_extension(extension)).is_ok();
+                }
+            }
+        }
+        if removed {
+            *self.lock_previews() = None;
+        }
+    }
+
     fn lock_previews(&self) -> std::sync::MutexGuard<'_, Option<u64>> {
         self.previews
             .used
@@ -946,6 +979,21 @@ impl Filesystem {
         Ok(candidate)
     }
 
+    /// Path on disk of a path shown by the page, with its folder resolved and its last name kept
+    /// as it is, the way the encryption engine reads it. A volume itself is refused.
+    pub(crate) fn disk_path(&self, path: impl AsRef<Path>) -> io::Result<PathBuf> {
+        let candidate = self.resolve_requested_path(path)?;
+        let (Some(parent), Some(name)) = (candidate.parent(), candidate.file_name()) else {
+            return Err(io::Error::new(
+                ErrorKind::InvalidInput,
+                "path has no parent",
+            ));
+        };
+        let parent = parent.canonicalize()?;
+        self.ensure_allowed_path(&parent)?;
+        Ok(parent.join(name))
+    }
+
     pub(crate) fn resolve_requested_path(&self, path: impl AsRef<Path>) -> io::Result<PathBuf> {
         let path = path.as_ref();
         let normalized = normalize_request_path(path);
@@ -1021,7 +1069,7 @@ impl Filesystem {
             .find(|volume| path == volume.id || path.starts_with(&format!("{}/", volume.id)))
     }
 
-    fn display_path(&self, path: &Path) -> io::Result<String> {
+    pub(crate) fn display_path(&self, path: &Path) -> io::Result<String> {
         if let Some(volume) = self.volume_for_path(path) {
             let relative = path
                 .strip_prefix(&volume.path)
@@ -1322,12 +1370,8 @@ fn list_zip_archive(path: &Path, password: Option<&str>) -> io::Result<Vec<FileE
                 .map_err(failed)?,
             None => archive.by_index(index).map_err(failed)?,
         };
-        append_archive_entry(
-            &mut entries,
-            entry.name(),
-            entry.is_dir(),
-            Some(entry.size()),
-        );
+        let name = entry.name().map_err(failed)?;
+        append_archive_entry(&mut entries, &name, entry.is_dir(), Some(entry.size()));
     }
 
     Ok(entries)

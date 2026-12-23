@@ -34,6 +34,9 @@ export interface DesktopExplorerContext {
   goHome: () => void;
   goUp: () => void;
   openArchive: (file: FileEntry) => void | Promise<void>;
+  encryptFiles: (files: FileEntry[]) => void | Promise<void>;
+  decryptFiles: (files: FileEntry[]) => void | Promise<void>;
+  openEncrypted: (file: FileEntry) => void | Promise<void>;
   selectNavigation: (navigation: DesktopNavigation) => void | Promise<void>;
   openSettings: () => void;
   refreshFolders: () => void | Promise<void>;

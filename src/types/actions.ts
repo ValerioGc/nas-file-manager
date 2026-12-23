@@ -4,6 +4,8 @@ export type ContextAction =
   | FileAction
   | 'copy-to-clipboard'
   | 'cut-to-clipboard'
+  | 'decrypt'
+  | 'encrypt'
   | 'favorite'
   | 'paste'
   | 'share'

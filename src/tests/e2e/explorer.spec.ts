@@ -646,3 +646,73 @@ test('keeps the column names above the rows while the list scrolls', async ({ pa
   await list.locator('.file_row').last().scrollIntoViewIfNeeded();
   await expect(list.locator('.file_row').last()).toBeInViewport({ ratio: 1 });
 });
+
+test('opens an encrypted file in memory and encrypts another with the default password', async ({
+  page,
+}) => {
+  const jobs: unknown[] = [];
+  await page.route('**/api/cipher', (route) =>
+    route.fulfill({ json: { installed: true, running: true, active: true } }),
+  );
+  await page.route('**/api/cipher/inspect', (route) => {
+    const { paths } = route.request().postDataJSON() as { paths: string[] };
+    return route.fulfill({
+      json: paths.map((path) =>
+        path === 'Documents/report.txt'
+          ? { path, state: 'encrypted', lock: { kind: 'password' } }
+          : { path, state: 'plain' },
+      ),
+    });
+  });
+  await page.route('**/api/cipher/preview', (route) => {
+    const { password } = route.request().postDataJSON() as { password?: string };
+    return password === 'the right password'
+      ? route.fulfill({ contentType: 'application/octet-stream', body: 'Quarterly report' })
+      : route.fulfill({ status: 400, json: { error: 'wrong_password' } });
+  });
+  await page.route('**/api/cipher/jobs', (route) => {
+    jobs.push(route.request().postDataJSON());
+    return route.fulfill({
+      status: 202,
+      json: {
+        id: 1,
+        action: 'seal',
+        state: 'done',
+        files_total: 1,
+        files_done: 1,
+        bytes_total: 4,
+        bytes_done: 4,
+        skipped: 0,
+        written: ['Media/song.txt.gpg'],
+        failures: [],
+      },
+    });
+  });
+
+  await page.goto('/?path=%2FDocuments');
+  const report = page.locator('.file_row').filter({ hasText: 'report.txt' });
+  await expect(report.getByTestId('encrypted_badge')).toBeVisible();
+  await report.dblclick();
+  await expect(page.getByTestId('cipher_dialog')).toContainText('The file has its own password.');
+  await page.getByTestId('cipher_password').fill('a wrong password');
+  await page.getByTestId('cipher_submit').click();
+  await expect(page.getByTestId('cipher_dialog')).toContainText(
+    'The password given does not open these files.',
+  );
+  await page.getByTestId('cipher_password').fill('the right password');
+  await page.getByTestId('cipher_submit').click();
+  await expect(page.getByTestId('encrypted_preview_text')).toHaveText('Quarterly report');
+  await page.keyboard.press('Escape');
+
+  await report.click({ button: 'right' });
+  await expect(page.getByRole('menuitem', { name: 'Decrypt' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Encrypt' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  await page.goto('/?path=%2FMedia');
+  await page.locator('.file_row').filter({ hasText: 'song.txt' }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Encrypt' }).click();
+  await page.getByTestId('cipher_submit').click();
+  await expect(page.getByText('Files encrypted (1)')).toBeVisible();
+  expect(jobs).toEqual([{ action: 'seal', paths: ['Media/song.txt'], lock: { kind: 'default' } }]);
+});

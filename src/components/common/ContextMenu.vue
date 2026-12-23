@@ -15,6 +15,9 @@ import { isHiddenEntry } from '@/utils/fileDisplay';
 import hiddenIcon from '@/assets/icons/hidden.svg?url';
 import visibleIcon from '@/assets/icons/visible.svg?url';
 import chevronRightIcon from '@/assets/icons/chevron-right.svg?url';
+import lockIcon from '@/assets/icons/lock.svg?url';
+import unlockIcon from '@/assets/icons/unlock.svg?url';
+import { useCipher } from '@/composables/useCipher';
 import { useFavorites } from '@/composables/useFavorites';
 import { useShares } from '@/composables/useShares';
 import { useI18n } from '@/i18n';
@@ -38,6 +41,7 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const { isFavorite } = useFavorites();
 const { overview, isShared } = useShares();
+const { ready: cipherReady, isEncrypted } = useCipher();
 const firstAction = ref<HTMLButtonElement | null>(null);
 
 const actions = computed<MenuAction[]>(() => {
@@ -56,6 +60,8 @@ const actions = computed<MenuAction[]>(() => {
   const hasSelection = props.files.length > 0;
   const allFavorites = props.files.length > 0 && props.files.every((file) => isFavorite(file.path));
   const hidden = Boolean(props.file && isHiddenEntry(props.file));
+  const encryptable = props.files.some((file) => file.kind === 'folder' || !isEncrypted(file.path));
+  const decryptable = props.files.some((file) => file.kind === 'folder' || isEncrypted(file.path));
 
   return [
     {
@@ -97,6 +103,18 @@ const actions = computed<MenuAction[]>(() => {
     },
     { type: 'paste', label: labels.paste, icon: pasteIcon, visible: props.canPaste === true },
     { type: 'move', label: labels.move, icon: moveIcon, visible: hasSelection },
+    {
+      type: 'encrypt',
+      label: labels.encrypt,
+      icon: lockIcon,
+      visible: cipherReady.value && encryptable,
+    },
+    {
+      type: 'decrypt',
+      label: labels.decrypt,
+      icon: unlockIcon,
+      visible: cipherReady.value && decryptable,
+    },
     {
       type: 'download',
       label: labels.download,

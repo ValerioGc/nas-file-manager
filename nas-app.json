@@ -41,6 +41,7 @@
   "permissions": {
     "paths": ["/srv/storage"],
     "packages": ["samba"],
-    "shares": true
+    "shares": true,
+    "cipher": true
   }
 }

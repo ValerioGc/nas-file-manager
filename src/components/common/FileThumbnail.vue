@@ -2,12 +2,14 @@
 
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { locale, useI18n } from '@/i18n';
+import { useCipher } from '@/composables/useCipher';
 import { usePreferences } from '@/composables/usePreferences';
 import { useShares } from '@/composables/useShares';
 import { downloadUrl, getVideoFramePreview, previewUrl } from '@/services/filesystem';
 import type { FileEntry } from '@/types/files';
 import { fileIconOf, isTextFile } from '@/utils/fileIcons';
 
+import lockIcon from '@/assets/icons/lock.svg?url';
 import shareIcon from '@/assets/icons/share.svg?url';
 import syncIcon from '@/assets/icons/sync.svg?url';
 import silentTrack from '@/assets/media/silent-preview.vtt?url';
@@ -15,11 +17,14 @@ import silentTrack from '@/assets/media/silent-preview.vtt?url';
 const props = defineProps<{ file: FileEntry }>();
 const { preferences } = usePreferences();
 const { isShared } = useShares();
+const { isEncrypted } = useCipher();
 const { t } = useI18n();
 const hasPreview = computed(() => props.file.kind === 'image' || props.file.kind === 'video');
 const badges = computed(() => {
   if (props.file.kind !== 'folder') {
-    return [];
+    return isEncrypted(props.file.path)
+      ? [{ id: 'encrypted', icon: lockIcon, label: t.value.encryptedBadge }]
+      : [];
   }
   return [
     { id: 'shared', icon: shareIcon, label: t.value.sharedBadge, shown: isShared(props.file.path) },

@@ -131,3 +131,13 @@ async fn keeps_the_application_on_shows_its_operation_warns_and_reads_the_limit(
     alone.background(true).await;
     assert_eq!(alone.inotify_limit().await, None);
 }
+
+#[test]
+fn keeps_the_content_type_and_the_raw_bytes_of_an_answer() {
+    let raw = b"HTTP/1.1 200 OK\r\ncontent-type: application/octet-stream\r\nContent-Length: 3\r\n\r\n\xff\x00\x01";
+    let answer = reply(raw).expect("reply");
+    assert_eq!(answer.status, 200);
+    assert_eq!(answer.kind.as_deref(), Some("application/octet-stream"));
+    assert_eq!(answer.body, vec![0xff, 0x00, 0x01]);
+    assert_eq!(reply(b"HTTP/1.1 204 X\r\n\r\n").expect("empty").kind, None);
+}

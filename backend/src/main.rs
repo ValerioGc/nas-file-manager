@@ -191,6 +191,10 @@ async fn main() -> Result<(), Box<dyn Error>> {
     tokio::spawn(trash.clone().run());
     // Previews and index, which the launcher may empty.
     let caches = nas_file_manager::caches::Caches::new(filesystem.clone(), search.clone());
+    let cipher = nas_file_manager::cipher::Cipher::new(
+        filesystem.clone(),
+        nas_file_manager::launcher::Launcher::from_env(),
+    );
     let app = nas_file_manager::router(filesystem)
         .layer(axum::Extension(shares.clone()))
         .layer(axum::Extension(search))
@@ -202,7 +206,8 @@ async fn main() -> Result<(), Box<dyn Error>> {
             documents,
             &["preferences", "favorites"],
         ))
-        .merge(shares.router());
+        .merge(shares.router())
+        .merge(cipher.router());
 
     if let Some(socket_path) = listen_socket {
         #[cfg(unix)]

@@ -23,6 +23,7 @@ import {
   isValidDropDestination,
   setDraggedFiles,
 } from '@/composables/useFileDragAndDrop';
+import { useCipher } from '@/composables/useCipher';
 import { useFavorites } from '@/composables/useFavorites';
 import { useI18n } from '@/i18n';
 import { nasContextActive } from '@/composables/useNasLauncherContext';
@@ -50,6 +51,8 @@ const {
   activeNavigation,
   copyToClipboard,
   cutToClipboard,
+  decryptFiles,
+  encryptFiles,
   fileActions,
   files,
   isComputerRoot,
@@ -58,6 +61,7 @@ const {
   moveFilesToDestination,
   navigate,
   openArchive,
+  openEncrypted,
   pasteClipboard,
   requestMove,
   search,
@@ -65,6 +69,7 @@ const {
   volumes,
 } = useDesktopExplorerContext();
 const { isFavorite, toggleFavorites } = useFavorites();
+const { isEncrypted } = useCipher();
 const { t } = useI18n();
 const { preferences } = usePreferences();
 const lastSelectedPath = ref<string | null>(null);
@@ -177,6 +182,10 @@ function openInApp(file: FileEntry) {
 function handleFileDoubleClick(file: FileEntry) {
   if (file.kind === 'archive') {
     void openArchive(file);
+    return;
+  }
+  if (file.kind !== 'folder' && isEncrypted(file.path)) {
+    void openEncrypted(file);
     return;
   }
   if (file.kind !== 'folder') {
@@ -385,6 +394,11 @@ async function handleContextAction(action: ContextAction) {
   if (action === 'move') {
     requestMove(selectedFiles);
     closeContextMenu();
+    return;
+  }
+  if (action === 'encrypt' || action === 'decrypt') {
+    closeContextMenu();
+    await (action === 'encrypt' ? encryptFiles : decryptFiles)(selectedFiles);
     return;
   }
 

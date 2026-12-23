@@ -1,7 +1,8 @@
 //! Client for the launcher socket `NAS_LAUNCHER_SOCKET`. The launcher identifies this app by its
 //! cgroup and lets it write only as itself. Explorer uses it to publish its network shares to Samba
 //! (`crate::shares`), and the search index (`crate::search`) uses it to keep the app running,
-//! report its first build as a NAS operation, read the inotify limit and warn when it is near.
+//! report its first build as a NAS operation, read the inotify limit and warn when it is near. The
+//! encryption of files (`crate::cipher`) reaches the engine of the NAS through it.
 
 use serde_json::{json, Value};
 use std::{path::PathBuf, time::Duration};
@@ -25,6 +26,14 @@ pub struct Answer {
     pub body: String,
 }
 
+/// Status, content type and raw body of a launcher response.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Reply {
+    pub status: u16,
+    pub kind: Option<String>,
+    pub body: Vec<u8>,
+}
+
 impl Launcher {
     pub fn new(socket: Option<PathBuf>) -> Self {
         Self { socket }
@@ -44,6 +53,22 @@ impl Launcher {
         path: &str,
         body: Option<&Value>,
     ) -> Result<Answer, String> {
+        let reply = self.fetch(method, path, body, TIMEOUT).await?;
+        Ok(Answer {
+            status: reply.status,
+            body: String::from_utf8_lossy(&reply.body).into_owned(),
+        })
+    }
+
+    /// Request whose answer is kept as bytes, for content that is not text, with its own time
+    /// limit.
+    pub async fn fetch(
+        &self,
+        method: &str,
+        path: &str,
+        body: Option<&Value>,
+        timeout: Duration,
+    ) -> Result<Reply, String> {
         let socket = self.socket.as_ref().ok_or("no launcher socket")?;
         let body = body.map(Value::to_string).unwrap_or_default();
         let exchange = async {
@@ -64,9 +89,9 @@ impl Launcher {
                 .read_to_end(&mut raw)
                 .await
                 .map_err(|error| format!("the launcher did not answer: {error}"))?;
-            parse(&raw)
+            reply(&raw)
         };
-        tokio::time::timeout(TIMEOUT, exchange)
+        tokio::time::timeout(timeout, exchange)
             .await
             .map_err(|_| "the launcher did not answer in time".to_owned())?
     }
@@ -138,6 +163,15 @@ impl Launcher {
 
 /// Status and body of a response, chunked or not.
 pub fn parse(raw: &[u8]) -> Result<Answer, String> {
+    let reply = reply(raw)?;
+    Ok(Answer {
+        status: reply.status,
+        body: String::from_utf8_lossy(&reply.body).into_owned(),
+    })
+}
+
+/// Status, content type and body of a response, chunked or not.
+pub fn reply(raw: &[u8]) -> Result<Reply, String> {
     let end = raw
         .windows(4)
         .position(|window| window == b"\r\n\r\n")
@@ -150,18 +184,25 @@ pub fn parse(raw: &[u8]) -> Result<Answer, String> {
         .and_then(|line| line.split_whitespace().nth(1))
         .and_then(|code| code.parse().ok())
         .ok_or("the launcher answered without a status")?;
-    let chunked = head.lines().any(|line| {
-        line.to_ascii_lowercase()
-            .starts_with("transfer-encoding: chunked")
-    });
+    let header = |name: &str| {
+        head.lines().skip(1).find_map(|line| {
+            let (key, value) = line.split_once(':')?;
+            key.trim()
+                .eq_ignore_ascii_case(name)
+                .then(|| value.trim().to_owned())
+        })
+    };
+    let chunked =
+        header("transfer-encoding").is_some_and(|value| value.eq_ignore_ascii_case("chunked"));
     let body = if chunked {
         dechunk(body)
     } else {
         body.to_vec()
     };
-    Ok(Answer {
+    Ok(Reply {
         status,
-        body: String::from_utf8_lossy(&body).into_owned(),
+        kind: header("content-type"),
+        body,
     })
 }
 

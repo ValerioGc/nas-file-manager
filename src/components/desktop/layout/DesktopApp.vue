@@ -4,12 +4,15 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue';
 import ConflictDialog from '@/components/common/ConflictDialog.vue';
 import ArchiveDialog from '@/components/common/ArchiveDialog.vue';
+import CipherDialog from '@/components/common/CipherDialog.vue';
+import EncryptedPreview from '@/components/common/EncryptedPreview.vue';
 import FileNameModal from '@/components/common/FileNameModal.vue';
 import MoveDialog from '@/components/common/MoveDialog.vue';
 import TransferProgress from '@/components/common/TransferProgress.vue';
 import MainView from '@/components/desktop/layout/MainView.vue';
 import AsideMenu from '@/components/desktop/navigation/AsideMenu.vue';
 import SettingsModal from '@/components/desktop/settings/SettingsModal.vue';
+import { inspectEntries, loadCipherStatus, useCipherActions } from '@/composables/useCipher';
 import { provideDesktopExplorerContext } from '@/composables/useDesktopExplorerContext';
 import { useFileClipboard } from '@/composables/useFileClipboard';
 import { useConflictResolution } from '@/composables/useConflictResolution';
@@ -149,6 +152,26 @@ const {
   }
 });
 
+const {
+  content: encryptedContent,
+  progress: cipherProgress,
+  prompt: cipherPrompt,
+  respond: answerCipherPrompt,
+  closeContent: closeEncryptedContent,
+  encrypt: encryptFiles,
+  decrypt: decryptFiles,
+  open: openEncrypted,
+} = useCipherActions({
+  done: reportDone,
+  failed: (message) => {
+    notice.value = message;
+  },
+  changed: async () => {
+    await load(selectedFolderPath.value);
+    await refreshStorage();
+  },
+});
+
 const { clipboard, clearClipboard, copyFiles, cutFiles } = useFileClipboard();
 const { query: search, results: searchResults } = useFileSearch(entries);
 
@@ -275,6 +298,9 @@ provideDesktopExplorerContext({
   goHome: () => navigateTo('/'),
   goUp,
   openArchive,
+  encryptFiles,
+  decryptFiles,
+  openEncrypted,
   selectNavigation,
   openSettings: () => (isSettingsOpen.value = true),
   refreshFolders: async () => {
@@ -471,6 +497,8 @@ watch(search, (query) => {
   void searchFilesystem(query);
 });
 
+watch(entries, (listed) => void inspectEntries(listed));
+
 watch(isMobileSidebar, (isMobile) => {
   if (!isMobile) {
     closeSidebar();
@@ -481,6 +509,7 @@ onMounted(() => {
   window.addEventListener('keydown', closeTopmostLayer);
   void loadFolderTree();
   void loadTrashSettings();
+  void loadCipherStatus().then(() => inspectEntries(entries.value));
 });
 
 onBeforeUnmount(() => window.removeEventListener('keydown', closeTopmostLayer));
@@ -517,11 +546,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeTopmostLayer));
 
     <p v-if="filesystemError" role="alert" class="toast">{{ filesystemError }}</p>
     <p v-if="notice" class="toast" @click="notice = ''">{{ notice }}</p>
-    <TransferProgress :transfer="transfer" />
+    <TransferProgress :transfer="transfer ?? cipherProgress" />
 
     <SettingsModal :open="isSettingsOpen" @close="isSettingsOpen = false" />
 
     <ArchiveDialog :archive="archiveFile" @close="archiveFile = null" />
+
+    <CipherDialog
+      :prompt="cipherPrompt"
+      @close="answerCipherPrompt(null)"
+      @submit="answerCipherPrompt"
+    />
+
+    <EncryptedPreview :content="encryptedContent" @close="closeEncryptedContent" />
 
     <MoveDialog
       :open="isMoveDialogOpen"

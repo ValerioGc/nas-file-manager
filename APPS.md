@@ -8,7 +8,7 @@ only what is specific to nas-file-manager, which builds and releases on its own.
 ## Identity
 
 - id `nas-file-manager`, category `storage`, system application
-- permissions `paths` ["/srv/storage"], `packages` ["samba"], `shares` true
+- permissions `paths` ["/srv/storage"], `packages` ["samba"], `shares` true, `cipher` true
 - provides `search` at `/api/launcher/search`, `file-picker` at `/`, `cache` at `/internal/cache`, `trash` at `/internal/trash`
 
 ## Specific to this application
@@ -16,6 +16,8 @@ only what is specific to nas-file-manager, which builds and releases on its own.
 nas-file-manager is a web application only. Its NAS backend reads `NAS_STORAGE_ROOT` and `NAS_STORAGE_REGISTRY` (set on the NAS by the launcher's grant of `/srv/storage`; `FS_EXPLORER_ROOT` and `FS_EXPLORER_REGISTRY` in development), uses `STATE_DIRECTORY` for preview cache when present, and provides `/api/launcher/search`. The registry is published by the privileged storage reconciler and contains only the wizard user's mounted directories; an empty registry exposes no host path. Its manifest requests `/srv/storage`, sets `run.background` (the search index follows the disks with the window closed) and declares `search`, `file-picker` `cache` (`/internal/cache`: `previews` and `search-index`, for the launcher only) and `trash` (`/internal/trash`: `{ label, bytes, items }`, `DELETE` empties every trash) capabilities; no other app declares a file capability.
 
 nas-file-manager also declares `permissions.shares: true` and `permissions.packages: ["samba"]`: the launcher installs Samba with it, keeps it off while nothing is shared, and takes the list of the shared folders on its socket (`GET`/`PUT /api/apps/self/shares`), as described in its own `APPS.md`.
+
+nas-file-manager also declares `permissions.cipher: true`, which opens the encryption routes of the launcher socket. The backend (`backend/src/cipher.rs`) reads the state of the engine (`GET /api/cipher`), inspects files in groups that stay under the 32 KiB body limit (`POST /api/cipher/inspect`), starts and follows operations (`POST /api/cipher/jobs`, `GET`/`DELETE /api/cipher/jobs/{id}`) and opens a file in memory (`POST /api/cipher/preview`, at most 100 MB). It sends paths on disk only, resolved inside the authorized volumes, and turns the paths of the reports back into the logical paths of the page. A volume itself cannot be encrypted. Before sealing, the saved previews of the selected images are removed. The launcher follows each operation as a NAS task named after it, which can be stopped.
 
 nas-file-manager alone may request a folder shortcut:
 
