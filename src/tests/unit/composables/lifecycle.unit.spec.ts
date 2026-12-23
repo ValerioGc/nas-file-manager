@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, nextTick, ref, type Ref, type VNode } from 'vue';
-import { mount } from '@vue/test-utils';
+import { h, nextTick, ref, type Ref, type VNode } from 'vue';
 import { useConflictResolution } from '@/composables/useConflictResolution';
 import { useOperationConfirmation } from '@/composables/useOperationConfirmation';
 import { useLoading } from '@/composables/useLoading';
@@ -8,31 +7,18 @@ import { useMediaQuery } from '@/composables/useViewport';
 import { useFocusTrap } from '@/composables/useFocusTrap';
 import { useDesktopExplorerContext } from '@/composables/useDesktopExplorerContext';
 import { file } from '../../helpers/fixtures';
-
-function host<T>(setup: () => T) {
-  let state!: T;
-  const wrapper = mount(
-    defineComponent({
-      setup() {
-        state = setup();
-        return () => h('div');
-      },
-    }),
-  );
-  return { state, wrapper };
-}
+import { withSetup } from '../../helpers/withSetup';
 
 function trapHost(active: Ref<boolean>, children: () => VNode[]) {
-  return mount(
-    defineComponent({
-      setup() {
-        const container = ref<HTMLElement | null>(null);
-        useFocusTrap(active, () => container.value);
-        return () => h('section', { ref: container }, children());
-      },
-    }),
+  return withSetup(
+    () => {
+      const container = ref<HTMLElement | null>(null);
+      useFocusTrap(active, () => container.value);
+      return container;
+    },
+    (container) => h('section', { ref: container }, children()),
     { attachTo: document.body },
-  );
+  ).wrapper;
 }
 
 describe('pending user decisions', () => {
@@ -74,7 +60,7 @@ describe('pending user decisions', () => {
 
 it('restarts the loading timeout and cleans it up on unmount', () => {
   vi.useFakeTimers();
-  const { state, wrapper } = host(() => useLoading());
+  const { state, wrapper } = withSetup(() => useLoading());
   expect(state.isLoading.value).toBe(false);
   state.triggerLoading();
   vi.advanceTimersByTime(100);
@@ -86,13 +72,13 @@ it('restarts the loading timeout and cleans it up on unmount', () => {
   state.triggerLoading();
   wrapper.unmount();
   expect(vi.getTimerCount()).toBe(0);
-  host(() => useLoading(true)).wrapper.unmount();
+  withSetup(() => useLoading(true)).wrapper.unmount();
 });
 
 it('syncs viewport changes and removes its listener', () => {
   const media = window.matchMedia('(pointer: coarse)');
   vi.spyOn(window, 'matchMedia').mockReturnValue(media);
-  const { state, wrapper } = host(() => useMediaQuery('(pointer: coarse)'));
+  const { state, wrapper } = withSetup(() => useMediaQuery('(pointer: coarse)'));
   expect(state.isMobileViewport.value).toBe(false);
   Object.defineProperty(media, 'matches', { value: true });
   const listener = vi.mocked(media.addEventListener).mock.calls[0][1] as () => void;
@@ -126,7 +112,7 @@ it('traps Tab in both directions and restores the previous focus', async () => {
   expect(document.activeElement).toBe(outside);
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
   wrapper.unmount();
-  const empty = host(() => useFocusTrap(true, () => null));
+  const empty = withSetup(() => useFocusTrap(true, () => null));
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
   empty.wrapper.unmount();
 });
@@ -162,5 +148,7 @@ it('leaves the Tab key to a dialog opened inside the trapped one', async () => {
 
 it('fails clearly when the desktop context is missing', () => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
-  expect(() => host(useDesktopExplorerContext)).toThrow('Desktop explorer context is unavailable');
+  expect(() => withSetup(useDesktopExplorerContext)).toThrow(
+    'Desktop explorer context is unavailable',
+  );
 });

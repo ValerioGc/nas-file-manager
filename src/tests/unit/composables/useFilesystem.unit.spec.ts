@@ -1,14 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h } from 'vue';
-import { mount } from '@vue/test-utils';
+import { flushPromises } from '@vue/test-utils';
 
 const service = vi.hoisted(() => ({ listDirectory: vi.fn(), searchFilesystem: vi.fn() }));
 vi.mock('@/services/filesystem', () => service);
 
 import { useFilesystem } from '@/composables/useFilesystem';
 import type { FileEntry } from '@/types/files';
+import { withSetup } from '../../helpers/withSetup';
 
 const sample: FileEntry = { name: 'sample', path: '/sample', kind: 'file', size: 1, modified: 1 };
+
+/** The composable inside a mounted component, once its start folder has loaded. */
+async function mounted() {
+  vi.mocked(service.listDirectory).mockResolvedValueOnce([]);
+  const { state } = withSetup(() => useFilesystem());
+  await flushPromises();
+  vi.mocked(service.listDirectory).mockClear();
+  return state;
+}
 
 describe('useFilesystem', () => {
   beforeEach(() => {
@@ -17,9 +26,9 @@ describe('useFilesystem', () => {
   });
 
   it('loads and searches backend entries and empties the list on errors', async () => {
+    const { entries, error, load, search } = await mounted();
     vi.mocked(service.listDirectory).mockResolvedValue([{ ...sample, name: 'loaded' }]);
     vi.mocked(service.searchFilesystem).mockResolvedValue([{ ...sample, name: 'found' }]);
-    const { entries, error, load, search } = useFilesystem();
 
     await load('/docs');
     expect(entries.value[0].name).toBe('loaded');
@@ -40,11 +49,11 @@ describe('useFilesystem', () => {
   });
 
   it('debounces consecutive searches', async () => {
+    const { entries, search } = await mounted();
     vi.useFakeTimers();
     vi.mocked(service.searchFilesystem).mockResolvedValueOnce([
       { ...sample, name: 'latest result' },
     ]);
-    const { entries, search } = useFilesystem();
 
     const firstRequest = search('old');
     const secondRequest = search('latest');
@@ -58,11 +67,11 @@ describe('useFilesystem', () => {
   });
 
   it('keeps the folder opened last when an earlier answer arrives late', async () => {
+    const { entries, isLoading, load } = await mounted();
     let answerFirst!: (entries: FileEntry[]) => void;
     vi.mocked(service.listDirectory)
       .mockReturnValueOnce(new Promise((resolve) => (answerFirst = resolve)))
       .mockResolvedValueOnce([{ ...sample, name: 'second' }]);
-    const { entries, isLoading, load } = useFilesystem();
 
     const first = load('/first');
     await load('/second');
@@ -74,8 +83,8 @@ describe('useFilesystem', () => {
   });
 
   it('handles non-error failures', async () => {
+    const { entries, error, load } = await mounted();
     vi.mocked(service.listDirectory).mockRejectedValueOnce('offline');
-    const { entries, error, load } = useFilesystem();
 
     await load('/docs/');
 
@@ -86,15 +95,7 @@ describe('useFilesystem', () => {
   it('loads its start folder when mounted and drops a pending search when unmounted', async () => {
     vi.useFakeTimers();
     vi.mocked(service.listDirectory).mockResolvedValue([sample]);
-    let state!: ReturnType<typeof useFilesystem>;
-    const wrapper = mount(
-      defineComponent({
-        setup() {
-          state = useFilesystem('/docs');
-          return () => h('div');
-        },
-      }),
-    );
+    const { state, wrapper } = withSetup(() => useFilesystem('/docs'));
     await vi.advanceTimersByTimeAsync(0);
     expect(service.listDirectory).toHaveBeenCalledWith('/docs');
 
@@ -107,6 +108,7 @@ describe('useFilesystem', () => {
   });
 
   it('ignores stale searches while an earlier request is still pending', async () => {
+    const { entries, search } = await mounted();
     vi.useFakeTimers();
     let finishFirst!: (entries: FileEntry[]) => void;
     vi.mocked(service.searchFilesystem)
@@ -117,7 +119,6 @@ describe('useFilesystem', () => {
           }),
       )
       .mockResolvedValueOnce([{ ...sample, name: 'third result' }]);
-    const { entries, search } = useFilesystem();
 
     const first = search('first');
     await vi.advanceTimersByTimeAsync(280);

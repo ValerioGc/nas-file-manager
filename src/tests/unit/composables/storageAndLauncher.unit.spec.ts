@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
-import { defineComponent, h } from 'vue';
-import { flushPromises, mount } from '@vue/test-utils';
+import { h } from 'vue';
+import { flushPromises } from '@vue/test-utils';
 import { useStorage, refreshStorage } from '@/composables/useStorage';
 import { getStorageInfo } from '@/services/filesystem';
 import {
@@ -9,21 +9,14 @@ import {
   nasName,
 } from '@/composables/useNasLauncherContext';
 import { locale, setLocale } from '@/i18n';
+import { withSetup } from '../../helpers/withSetup';
 vi.mock('@/services/filesystem', () => ({ getStorageInfo: vi.fn() }));
 
 it('loads and refreshes storage, reports errors and always clears loading', async () => {
   await refreshStorage();
   const storage = { usedBytes: 25, totalBytes: 100, availableBytes: 75 };
   vi.mocked(getStorageInfo).mockResolvedValue(storage);
-  let state!: ReturnType<typeof useStorage>;
-  mount(
-    defineComponent({
-      setup() {
-        state = useStorage();
-        return () => h('div');
-      },
-    }),
-  );
+  const { state } = withSetup(useStorage);
   expect(state.isLoading.value).toBe(true);
   await flushPromises();
   expect(state.storage.value).toEqual(storage);
@@ -52,14 +45,8 @@ it('applies URL and launcher context and unregisters the listener', async () => 
     Object.defineProperty(event, 'source', { value: parent });
     window.dispatchEvent(event);
   };
-  let state!: ReturnType<typeof useNasLauncherContext>;
-  const wrapper = mount(
-    defineComponent({
-      setup() {
-        state = useNasLauncherContext();
-        return () => h('p', state.t.value.appName);
-      },
-    }),
+  const { wrapper } = withSetup(useNasLauncherContext, (context) =>
+    h('p', context.t.value.appName),
   );
   expect(locale.value).toBe('it');
   expect(document.documentElement.dataset.theme).toBe('dark');
@@ -88,14 +75,7 @@ it('applies URL and launcher context and unregisters the listener', async () => 
     Object.defineProperty(window, 'parent', originalParent);
   }
   window.history.replaceState({}, '', '/');
-  mount(
-    defineComponent({
-      setup() {
-        useNasLauncherContext();
-        return () => h('div');
-      },
-    }),
-  );
+  withSetup(useNasLauncherContext);
   expect(document.documentElement.dataset.theme).toBe('light');
   vi.unstubAllGlobals();
 });
