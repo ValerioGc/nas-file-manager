@@ -2,6 +2,16 @@
 
 All notable changes to nas-file-manager are documented in this file.
 
+## [0.9.7]
+
+### Added
+
+- Implement encryption and decryption features with UI support.
+
+### Fixed
+
+- Update weak password message for clarity and consistency.
+
 ## [0.9.6]
 
 ### Changed
