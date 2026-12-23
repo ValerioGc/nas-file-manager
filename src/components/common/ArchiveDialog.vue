@@ -187,7 +187,7 @@ function close() {
       :title="error"
     />
 
-    <div v-else-if="rows.length" class="archive_dialog_entries" tabindex="0">
+    <div v-else-if="rows.length" class="archive_dialog_entries">
       <table>
         <thead>
           <tr>

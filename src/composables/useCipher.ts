@@ -31,7 +31,7 @@ const PASSWORD_CODES = new Set(['password_required', 'wrong_password']);
 const REASONS: Record<string, keyof typeof en> = {
   wrong_password: 'cipherWrongPassword',
   password_required: 'cipherPasswordRequired',
-  weak_password: 'cipherTooShort',
+  weak_password: 'cipherWeakPassword',
   damaged: 'cipherDamaged',
   target_exists: 'cipherTargetExists',
   too_large: 'cipherTooLarge',

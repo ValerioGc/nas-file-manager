@@ -99,7 +99,6 @@ onBeforeUnmount(release);
     <pre
       v-else-if="text !== null"
       class="encrypted_preview_text nas_selectable"
-      tabindex="0"
       data-testid="encrypted_preview_text"
       >{{ text }}</pre>
     <p v-else-if="!isImage && !isText" class="encrypted_preview_none">{{ t.cipherNoPreview }}</p>

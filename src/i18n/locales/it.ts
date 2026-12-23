@@ -266,7 +266,7 @@ export const it = {
     'Almeno 14 caratteri. La password non viene salvata, e senza di essa o la chiave di recupero i file non si possono aprire.',
   cipherPassword: 'Password',
   cipherConfirm: 'Conferma password',
-  cipherTooShort: 'La password richiede almeno 14 caratteri',
+  cipherWeakPassword: 'La password richiede almeno 14 caratteri',
   cipherMismatch: 'Le password non coincidono',
   cipherRemember: 'Password ricordata per 5 minuti',
   cipherLockDefault: 'Il file usa la password predefinita.',

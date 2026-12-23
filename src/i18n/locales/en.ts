@@ -263,7 +263,7 @@ export const en = {
     'At least 14 characters. The password is not saved, and without it or the recovery key the files cannot be opened.',
   cipherPassword: 'Password',
   cipherConfirm: 'Password confirmation',
-  cipherTooShort: 'The password needs at least 14 characters',
+  cipherWeakPassword: 'The password needs at least 14 characters',
   cipherMismatch: 'The passwords do not match',
   cipherRemember: 'Password remembered for 5 minutes',
   cipherLockDefault: 'The file uses the default password.',

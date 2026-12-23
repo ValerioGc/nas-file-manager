@@ -61,7 +61,7 @@ const problem = computed(() => {
     return '';
   }
   if (password.value.length < MIN_PASSWORD) {
-    return t.value.cipherTooShort;
+    return t.value.cipherWeakPassword;
   }
   return password.value === confirmation.value ? '' : t.value.cipherMismatch;
 });
