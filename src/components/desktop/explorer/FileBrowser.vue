@@ -30,10 +30,12 @@ import { nasContextActive } from '@/composables/useNasLauncherContext';
 import { formatModified } from '@/services/filesystem';
 import { isTextFile } from '@/utils/fileIcons';
 import {
+  isPdf,
   isPlayableAudio,
   isViewableImage,
   openAudio,
   openImage,
+  openPdf,
   openText,
   requestFolderShortcut,
 } from '@/services/nasShell';
@@ -178,6 +180,8 @@ function openInApp(file: FileEntry) {
     shortcutNotice.value = openImage(file.path) ? '' : t.value.imageNotOpened;
   } else if (isPlayableAudio(file.name)) {
     shortcutNotice.value = openAudio(file.path) ? '' : t.value.audioNotOpened;
+  } else if (isPdf(file.name)) {
+    shortcutNotice.value = openPdf(file.path) ? '' : t.value.pdfNotOpened;
   } else if (isTextFile(file)) {
     shortcutNotice.value = openText(file.path) ? '' : t.value.textNotOpened;
   } else {

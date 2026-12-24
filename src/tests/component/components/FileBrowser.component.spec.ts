@@ -12,6 +12,7 @@ import {
   notifyNasShell,
   openAudio,
   openImage,
+  openPdf,
   openText,
   requestFolderShortcut,
 } from '@/services/nasShell';
@@ -24,6 +25,7 @@ vi.mock('@/services/nasShell', async (original) => ({
   openImage: vi.fn(() => true),
   openText: vi.fn(() => true),
   openAudio: vi.fn(() => true),
+  openPdf: vi.fn(() => true),
   requestFolderShortcut: vi.fn(async () => ({ success: true })),
 }));
 beforeEach(() => {
@@ -253,6 +255,19 @@ it('plays an audio file with a double click, and says when it cannot', async () 
   vi.mocked(openAudio).mockReturnValueOnce(false);
   await wrapper.get('.file_row').trigger('dblclick');
   expect(wrapper.get('output').text()).toBe('Could not open the audio file');
+});
+
+it('opens a PDF with a double click, and says when it cannot', async () => {
+  const { wrapper, entries } = browser();
+  const document = { ...file, name: 'Guide.PDF', path: '/docs/Guide.PDF' };
+  entries.value = [document];
+  await flushPromises();
+  await wrapper.get('.file_row').trigger('dblclick');
+  expect(openPdf).toHaveBeenCalledWith(document.path);
+  expect(wrapper.find('output').exists()).toBe(false);
+  vi.mocked(openPdf).mockReturnValueOnce(false);
+  await wrapper.get('.file_row').trigger('dblclick');
+  expect(wrapper.get('output').text()).toBe('Could not open the PDF document');
 });
 
 it('opens details, applies selection actions and uses a modal on narrow screens', async () => {

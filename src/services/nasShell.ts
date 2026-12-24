@@ -16,6 +16,7 @@ export function notifyNasShell(
 const IMAGE_VIEWER = 'nas-picture-manager';
 const TEXT_EDITOR = 'nas-text-editor';
 const MUSIC_LIBRARY = 'nas-music-library';
+const DOCS_READER = 'nas-docs-reader';
 
 /** The formats the image application opens. */
 const IMAGE_EXTENSIONS = new Set([
@@ -43,6 +44,10 @@ export function isPlayableAudio(name: string): boolean {
   return AUDIO_EXTENSIONS.has(extensionOf(name));
 }
 
+export function isPdf(name: string): boolean {
+  return extensionOf(name) === 'pdf';
+}
+
 function openIn(app: string, path: string): boolean {
   try {
     return shell.openApp(app, `?${new URLSearchParams({ path })}`);
@@ -64,6 +69,11 @@ export function openText(path: string): boolean {
 /** Plays an audio file in its application. Returns false when the launcher cannot be asked to. */
 export function openAudio(path: string): boolean {
   return openIn(MUSIC_LIBRARY, path);
+}
+
+/** Opens a PDF in its application. Returns false when the launcher cannot be asked to. */
+export function openPdf(path: string): boolean {
+  return openIn(DOCS_READER, path);
 }
 
 /** Asks the launcher for a desktop shortcut to a folder. */

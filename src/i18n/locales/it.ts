@@ -86,6 +86,7 @@ export const it = {
   imageNotOpened: 'Impossibile aprire l’immagine',
   textNotOpened: 'Impossibile aprire il file di testo',
   audioNotOpened: 'Impossibile aprire il file audio',
+  pdfNotOpened: 'Impossibile aprire il documento PDF',
   desktopShortcutFailed: 'Impossibile aggiungere il collegamento al desktop',
   selectedFileUnavailable: 'Il file selezionato non è più disponibile',
   removeFavorite: 'Rimuovi dai preferiti',

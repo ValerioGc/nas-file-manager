@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
+  isPdf,
   isPlayableAudio,
   isViewableImage,
   notifyNasShell,
   openAudio,
   openImage,
+  openPdf,
   openText,
   requestFolderShortcut,
   sendPickedFiles,
@@ -94,6 +96,13 @@ it('asks for the image application with the path of the image', () => {
   expect(openAudio('/disk/song.mp3')).toBe(true);
   expect(parent.postMessage).toHaveBeenLastCalledWith(
     { nas: 1, type: 'open', app: 'nas-music-library', location: '?path=%2Fdisk%2Fsong.mp3' },
+    window.location.origin,
+  );
+
+  expect(['a.pdf', 'A.PDF', 'a.pdf.txt', 'pdf'].map(isPdf)).toEqual([true, true, false, false]);
+  expect(openPdf('/disk/guide.pdf')).toBe(true);
+  expect(parent.postMessage).toHaveBeenLastCalledWith(
+    { nas: 1, type: 'open', app: 'nas-docs-reader', location: '?path=%2Fdisk%2Fguide.pdf' },
     window.location.origin,
   );
 });

@@ -85,6 +85,7 @@ export const en = {
   imageNotOpened: 'Could not open the image',
   textNotOpened: 'Could not open the text file',
   audioNotOpened: 'Could not open the audio file',
+  pdfNotOpened: 'Could not open the PDF document',
   desktopShortcutFailed: 'Could not add desktop shortcut',
   selectedFileUnavailable: 'The selected file is no longer available',
   removeFavorite: 'Remove from favorites',
