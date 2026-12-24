@@ -26,6 +26,8 @@ Explorer is a web application only, with one interface for every screen. Before 
 
 **Text files.** A double click on a text file, such as txt, md, log, csv, json, xml, yaml, ini or a source file, opens it in Text Editor (`nas-text-editor`) when it is installed on the NAS.
 
+**Audio files.** A double click on an audio file plays it in Music Library (`nas-music-library`) when it is installed on the NAS. The formats are mp3, flac, m4a, ogg and wav.
+
 **Folders in sync.** A folder kept in sync with a computer by NAS Sync Manager has a blue badge with two arrows at the lower right of its icon, beside the badge of the network sharing when it has both. The badge goes away when the sync is removed. The favourites keep a folder as it was when it was added, without the badge.
 
 **Network sharing.** From the menu of a folder, _Share on the network_ makes it visible to the computers of the local network with Samba (SMB): from Windows `\\nas-address\name`, from Linux `smb://nas-address/name`. The window chooses the permissions (read only, or read and write) and whether to protect it with the password of the account: the password goes to the gateway (`PUT /auth/account/share-password`), which checks it and passes it to Samba, and the app never sees it. The list is in the database of the app (`GET`/`PUT`/`DELETE api/shares`) and goes to the launcher at every change and at start (`PUT /api/apps/self/shares` on `NAS_LAUNCHER_SOCKET`), which configures Samba and opens port 445 to the local network only while a share exists. Renaming, moving or deleting a shared folder carries the share with it. The manifest asks for `permissions.shares` and the Debian package `samba`. In development, without the launcher, the entry does not show.

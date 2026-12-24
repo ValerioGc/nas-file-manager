@@ -29,7 +29,14 @@ import { useI18n } from '@/i18n';
 import { nasContextActive } from '@/composables/useNasLauncherContext';
 import { formatModified } from '@/services/filesystem';
 import { isTextFile } from '@/utils/fileIcons';
-import { isViewableImage, openImage, openText, requestFolderShortcut } from '@/services/nasShell';
+import {
+  isPlayableAudio,
+  isViewableImage,
+  openAudio,
+  openImage,
+  openText,
+  requestFolderShortcut,
+} from '@/services/nasShell';
 import { reportSuccess } from '@/services/notices';
 import type { ContextAction } from '@/types/actions';
 import type { FileEntry } from '@/types/files';
@@ -169,6 +176,8 @@ function toggleFileFavorite(file: FileEntry) {
 function openInApp(file: FileEntry) {
   if (isViewableImage(file.name)) {
     shortcutNotice.value = openImage(file.path) ? '' : t.value.imageNotOpened;
+  } else if (isPlayableAudio(file.name)) {
+    shortcutNotice.value = openAudio(file.path) ? '' : t.value.audioNotOpened;
   } else if (isTextFile(file)) {
     shortcutNotice.value = openText(file.path) ? '' : t.value.textNotOpened;
   } else {

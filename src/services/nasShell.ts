@@ -15,6 +15,7 @@ export function notifyNasShell(
 
 const IMAGE_VIEWER = 'nas-picture-manager';
 const TEXT_EDITOR = 'nas-text-editor';
+const MUSIC_LIBRARY = 'nas-music-library';
 
 /** The formats the image application opens. */
 const IMAGE_EXTENSIONS = new Set([
@@ -29,9 +30,17 @@ const IMAGE_EXTENSIONS = new Set([
   'ico',
 ]);
 
+/** The formats the music application plays. */
+const AUDIO_EXTENSIONS = new Set(['mp3', 'flac', 'm4a', 'ogg', 'wav']);
+
+const extensionOf = (name: string) => (name.split('.').slice(1).at(-1) ?? '').toLowerCase();
+
 export function isViewableImage(name: string): boolean {
-  const extension = name.split('.').slice(1).at(-1) ?? '';
-  return IMAGE_EXTENSIONS.has(extension.toLowerCase());
+  return IMAGE_EXTENSIONS.has(extensionOf(name));
+}
+
+export function isPlayableAudio(name: string): boolean {
+  return AUDIO_EXTENSIONS.has(extensionOf(name));
 }
 
 function openIn(app: string, path: string): boolean {
@@ -50,6 +59,11 @@ export function openImage(path: string): boolean {
 /** Opens a text in its application. Returns false when the launcher cannot be asked to. */
 export function openText(path: string): boolean {
   return openIn(TEXT_EDITOR, path);
+}
+
+/** Plays an audio file in its application. Returns false when the launcher cannot be asked to. */
+export function openAudio(path: string): boolean {
+  return openIn(MUSIC_LIBRARY, path);
 }
 
 /** Asks the launcher for a desktop shortcut to a folder. */

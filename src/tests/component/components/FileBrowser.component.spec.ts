@@ -8,7 +8,13 @@ import ContextMenu from '@/components/common/ContextMenu.vue';
 import { desktopExplorerContextKey } from '@/composables/useDesktopExplorerContext';
 import { useFavorites } from '@/composables/useFavorites';
 import { clearDraggedFiles } from '@/composables/useFileDragAndDrop';
-import { notifyNasShell, openImage, openText, requestFolderShortcut } from '@/services/nasShell';
+import {
+  notifyNasShell,
+  openAudio,
+  openImage,
+  openText,
+  requestFolderShortcut,
+} from '@/services/nasShell';
 import { nasContextActive } from '@/composables/useNasLauncherContext';
 import { file, folder, archive } from '../../helpers/fixtures';
 import { desktopContext, dataTransfer } from '../../helpers/desktopContext';
@@ -17,6 +23,7 @@ vi.mock('@/services/nasShell', async (original) => ({
   notifyNasShell: vi.fn(() => false),
   openImage: vi.fn(() => true),
   openText: vi.fn(() => true),
+  openAudio: vi.fn(() => true),
   requestFolderShortcut: vi.fn(async () => ({ success: true })),
 }));
 beforeEach(() => {
@@ -233,6 +240,19 @@ it('opens a text file with a double click, and says when it cannot', async () =>
   vi.mocked(openText).mockReturnValueOnce(false);
   await wrapper.get('.file_row').trigger('dblclick');
   expect(wrapper.get('output').text()).toBe('Could not open the text file');
+});
+
+it('plays an audio file with a double click, and says when it cannot', async () => {
+  const { wrapper, entries } = browser();
+  const song = { ...file, name: 'Song.MP3', path: '/docs/Song & dance.MP3' };
+  entries.value = [song];
+  await flushPromises();
+  await wrapper.get('.file_row').trigger('dblclick');
+  expect(openAudio).toHaveBeenCalledWith(song.path);
+  expect(wrapper.find('output').exists()).toBe(false);
+  vi.mocked(openAudio).mockReturnValueOnce(false);
+  await wrapper.get('.file_row').trigger('dblclick');
+  expect(wrapper.get('output').text()).toBe('Could not open the audio file');
 });
 
 it('opens details, applies selection actions and uses a modal on narrow screens', async () => {

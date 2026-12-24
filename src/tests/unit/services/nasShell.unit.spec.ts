@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
+  isPlayableAudio,
   isViewableImage,
   notifyNasShell,
+  openAudio,
   openImage,
   openText,
   requestFolderShortcut,
@@ -80,6 +82,18 @@ it('asks for the image application with the path of the image', () => {
   expect(openText('/disk/notes.txt')).toBe(true);
   expect(parent.postMessage).toHaveBeenLastCalledWith(
     { nas: 1, type: 'open', app: 'nas-text-editor', location: '?path=%2Fdisk%2Fnotes.txt' },
+    window.location.origin,
+  );
+
+  expect(['a.mp3', 'a.b.FLAC', 'a.txt', 'mp3'].map(isPlayableAudio)).toEqual([
+    true,
+    true,
+    false,
+    false,
+  ]);
+  expect(openAudio('/disk/song.mp3')).toBe(true);
+  expect(parent.postMessage).toHaveBeenLastCalledWith(
+    { nas: 1, type: 'open', app: 'nas-music-library', location: '?path=%2Fdisk%2Fsong.mp3' },
     window.location.origin,
   );
 });

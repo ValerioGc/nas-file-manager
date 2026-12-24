@@ -84,6 +84,7 @@ export const en = {
   desktopShortcutAdded: 'Desktop shortcut added',
   imageNotOpened: 'Could not open the image',
   textNotOpened: 'Could not open the text file',
+  audioNotOpened: 'Could not open the audio file',
   desktopShortcutFailed: 'Could not add desktop shortcut',
   selectedFileUnavailable: 'The selected file is no longer available',
   removeFavorite: 'Remove from favorites',
