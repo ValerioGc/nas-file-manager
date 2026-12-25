@@ -33,6 +33,9 @@ export async function loadCloudDisks() {
   }
 }
 
+/** Tells how a restore ended, with the paths left to decrypt. */
+type Ended = (message: string, encrypted: string[]) => void;
+
 export function useCloud() {
   const { t } = useI18n();
 
@@ -74,7 +77,7 @@ export function useCloud() {
   }
 
   /** Follows a restore until it ends, also one started before the page was opened. */
-  async function follow(ended: (message: string) => void) {
+  async function follow(ended: Ended) {
     if (following) {
       return;
     }
@@ -84,21 +87,21 @@ export function useCloud() {
         const now = await readCloudRestore();
         restore.value = now;
         if (!now.running) {
-          ended(outcome(now));
+          ended(outcome(now), now.stopped ? [] : now.encrypted);
           return;
         }
         await new Promise((resolve) => setTimeout(resolve, POLL));
       }
     } catch (error) {
       restore.value = null;
-      ended(reasonOf(messageOf(error, '')));
+      ended(reasonOf(messageOf(error, '')), []);
     } finally {
       following = false;
     }
   }
 
   /** Goes on showing a restore found under way. Silent when there is none. */
-  async function resume(ended: (message: string) => void) {
+  async function resume(ended: Ended) {
     try {
       if ((await readCloudRestore()).running) {
         await follow(ended);
@@ -113,12 +116,13 @@ export function useCloud() {
     folder: string | null,
     ids: string[],
     destination: string,
-    ended: (message: string) => void,
+    decrypt: boolean,
+    ended: Ended,
   ) {
     try {
-      await startCloudRestore(disk, folder, ids, destination);
+      await startCloudRestore(disk, folder, ids, destination, decrypt);
     } catch (error) {
-      ended(reasonOf(messageOf(error, '')));
+      ended(reasonOf(messageOf(error, '')), []);
       return;
     }
     await follow(ended);

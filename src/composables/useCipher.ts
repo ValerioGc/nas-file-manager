@@ -25,6 +25,9 @@ import type { TransferState } from '@/types/transfers';
 export const REMEMBERED_MS = 5 * 60 * 1000;
 export const POLL_MS = 1000;
 export const ENCRYPTED_EXTENSION = '.gpg';
+/** Room for the paths of one request, whose body the launcher limits, and for the disk of each. */
+const ROOM_PER_REQUEST = 24 * 1024;
+const ROOM_PER_PATH = 128;
 const PASSWORD_CODES = new Set(['password_required', 'wrong_password']);
 
 /** The text of each refusal of the engine, by its code. */
@@ -114,6 +117,45 @@ function wait(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/** Splits a selection in groups that fit in one request to the engine. */
+function grouped(paths: string[]): string[][] {
+  const groups: string[][] = [];
+  let room = 0;
+  for (const path of paths) {
+    const size = encodeURIComponent(path).length + ROOM_PER_PATH;
+    if (groups.length === 0 || size > room) {
+      groups.push([]);
+      room = ROOM_PER_REQUEST;
+    }
+    groups.at(-1)?.push(path);
+    room -= size;
+  }
+  return groups;
+}
+
+/** Runs an operation group after group, and gives a single report of them all. */
+async function runInGroups(request: CipherJobRequest, progress: (percentage: number) => void) {
+  const groups = grouped(request.paths);
+  let whole: CipherReport | null = null;
+  for (const [index, paths] of groups.entries()) {
+    const report: CipherReport = await runCipherJob({ ...request, paths }, (now) =>
+      progress(Math.round((index * 100 + percent(now)) / groups.length)),
+    );
+    whole = whole
+      ? {
+          ...report,
+          files_total: whole.files_total + report.files_total,
+          written: [...whole.written, ...report.written],
+          failures: [...whole.failures, ...report.failures],
+        }
+      : report;
+    if (report.state !== 'done') {
+      break;
+    }
+  }
+  return whole;
+}
+
 /** Starts an operation and follows it until it ends. */
 export async function runCipherJob(
   request: CipherJobRequest,
@@ -198,8 +240,8 @@ export function useCipherActions(options: CipherActionOptions) {
     isBusy.value = true;
     progress.value = { kind: seal ? 'encrypt' : 'decrypt', label, progress: 0 };
     try {
-      return await runCipherJob(request, (report) => {
-        progress.value = { kind: seal ? 'encrypt' : 'decrypt', label, progress: percent(report) };
+      return await runInGroups(request, (percentage) => {
+        progress.value = { kind: seal ? 'encrypt' : 'decrypt', label, progress: percentage };
       });
     } catch (error) {
       options.failed(reason(codeOf(error)));
@@ -248,7 +290,7 @@ export function useCipherActions(options: CipherActionOptions) {
   }
 
   /** Decrypts the files, asking again for those the password given did not open. */
-  async function decrypt(files: FileEntry[]) {
+  async function decrypt(files: Pick<FileEntry, 'path'>[]) {
     let paths = files.map((file) => file.path);
     let secret = remembered();
     let retry = false;

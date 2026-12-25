@@ -294,7 +294,9 @@ test('groups the volumes of the NAS by kind, on the home page and in the tree', 
 
 test('restores what is chosen on a cloud disk to a folder of the NAS', async ({ page }) => {
   let asked: unknown;
+  let opened: unknown;
   let polls = 0;
+  const encrypted = ['Documents/photo.jpg.gpg'];
   const done = { running: false, stopped: false, total: 4, done: 4, restored: 1, failed: 0 };
   const entry = (id: string, name: string, folder: boolean) => ({
     id,
@@ -302,6 +304,18 @@ test('restores what is chosen on a cloud disk to a folder of the NAS', async ({ 
     folder,
     size: folder ? 0 : 2048,
     modified: Date.UTC(2026, 9, 10),
+  });
+  await page.route('**/api/cipher', (route) =>
+    route.fulfill({ json: { installed: true, running: true, active: true } }),
+  );
+  await page.route('**/api/cipher/inspect', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/cipher/jobs', (route) => {
+    opened = route.request().postDataJSON();
+    const counts = { files_total: 1, files_done: 1, bytes_total: 4, bytes_done: 4, skipped: 0 };
+    const written = ['Documents/photo.jpg'];
+    return route.fulfill({
+      json: { id: 1, action: 'open', state: 'done', ...counts, written, failures: [] },
+    });
   });
   await page.route('**/api/cloud', (route) =>
     route.fulfill({ json: [{ id: 'c-1', name: 'Drive', connected: true }] }),
@@ -321,7 +335,7 @@ test('restores what is chosen on a cloud disk to a folder of the NAS', async ({ 
     polls += 1;
     const running = polls === 2;
     return route.fulfill({
-      json: { ...done, running, done: running ? 1 : 4, failures: [], error: null },
+      json: { ...done, running, done: running ? 1 : 4, failures: [], encrypted, error: null },
     });
   });
   await page.goto('/');
@@ -333,13 +347,19 @@ test('restores what is chosen on a cloud disk to a folder of the NAS', async ({ 
   await page.getByTestId('cloud_restore').click();
   const dialog = page.getByRole('dialog', { name: 'Restore' });
   await expect(dialog.getByTestId('move_confirm')).toBeDisabled();
+  await expect(dialog.getByTestId('cloud_decrypt')).toBeChecked();
   await dialog.getByRole('button', { name: 'Documents', exact: true }).click();
   await dialog.getByTestId('move_confirm').click();
 
   await expect(page.getByTestId('cloud_stop')).toBeVisible();
   await expect(page.locator('.transfer_progress')).toContainText('25%');
   await expect(page.locator('.toast')).toHaveText('Files restored (1).');
-  expect(asked).toEqual({ folder: 'p', ids: ['a'], destination: 'Documents' });
+  expect(asked).toEqual({ folder: 'p', ids: ['a'], destination: 'Documents', decrypt: true });
+
+  await page.getByTestId('cipher_password').fill('a password of the rule');
+  await page.getByTestId('cipher_submit').click();
+  await expect(page.locator('.toast')).toHaveText('Files decrypted (1)');
+  expect(opened).toMatchObject({ action: 'open', paths: encrypted });
 });
 
 test('keeps a favorite on the backend, for every browser that opens the Explorer', async ({

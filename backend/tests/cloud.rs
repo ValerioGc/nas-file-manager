@@ -78,6 +78,8 @@ fn drive(path: &str) -> Answer {
                 file("short", "short.bin", 9),
                 file("gone", "gone.bin", 1),
                 file("off", "off.bin", 1),
+                folder("s", "Sealed"),
+                file("top", "top.txt.GPG", 1),
             ]),
             None,
         ),
@@ -85,8 +87,13 @@ fn drive(path: &str) -> Answer {
             &json!([folder("q", "2026"), file("a", "same.txt", 1)]),
             None,
         ),
+        "/api/cloud/c-1/files?folder=s" => listing(
+            &json!([folder("t", "in"), file("a", "one.txt.gpg", 1)]),
+            None,
+        ),
+        "/api/cloud/c-1/files?folder=t" => listing(&json!([file("a", "two.txt.gpg", 1)]), None),
         "/api/cloud/c-1/files?folder=q" => listing(&json!([file("a", "in.txt", 1)]), None),
-        "/api/cloud/c-1/files/a/content" => (200, b"a".into()),
+        "/api/cloud/c-1/files/a/content" | "/api/cloud/c-1/files/top/content" => (200, b"a".into()),
         "/api/cloud/c-1/files/big/content" => (200, vec![7; BIG]),
         "/api/cloud/c-1/files/short/content" => (200, b"cut".into()),
         "/api/cloud/c-1/files/off/content" => refused("cloud_offline"),
@@ -155,7 +162,13 @@ impl Bench {
 
     /// Restores entries of the disk to `Back` and gives how it ended.
     async fn restore(&self, ids: &[&str]) -> Restore {
-        let body = json!({ "folder": null, "ids": ids, "destination": "vol/Back" });
+        self.restore_with(ids, false).await
+    }
+
+    async fn restore_with(&self, ids: &[&str], decrypt: bool) -> Restore {
+        let body = json!({
+            "folder": null, "ids": ids, "destination": "vol/Back", "decrypt": decrypt
+        });
         let (status, answer) = self.send("POST", "/api/cloud/c-1/restore", body).await;
         assert_eq!(status, StatusCode::ACCEPTED, "{answer}");
         while self.cloud.restore().running {
@@ -233,6 +246,17 @@ async fn brings_files_and_folders_back_without_replacing_anything() {
 }
 
 #[tokio::test]
+async fn names_what_it_made_with_encrypted_copies_when_asked() {
+    let bench = Bench::new().await;
+    fs::create_dir(bench.back("Sealed")).unwrap();
+    let ended = bench.restore_with(&["a", "p", "s", "top"], true).await;
+    let made: Vec<&str> = ended.encrypted.iter().map(String::as_str).collect();
+    assert_eq!(made, ["vol/Back/Sealed (1)", "vol/Back/top.txt.GPG"]);
+    assert!(bench.back("Sealed (1)/in/two.txt.gpg").is_file());
+    assert!(bench.restore(&["s"]).await.encrypted.is_empty());
+}
+
+#[tokio::test]
 async fn one_bad_file_does_not_hold_back_the_others_and_leaves_nothing_behind() {
     let bench = Bench::new().await;
     let ended = bench.restore(&["bad", "short", "gone", "a"]).await;
@@ -279,6 +303,7 @@ async fn ends_when_the_service_is_gone_or_the_restore_is_stopped() {
         folder: None,
         ids: vec!["big".to_owned()],
         destination: String::new(),
+        decrypt: false,
     };
     let run = bench
         .cloud

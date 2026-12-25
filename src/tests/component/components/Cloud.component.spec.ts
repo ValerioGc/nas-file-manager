@@ -5,6 +5,7 @@ import MainView from '@/components/desktop/layout/MainView.vue';
 import MoveDialog from '@/components/common/MoveDialog.vue';
 import AsideMenu from '@/components/desktop/navigation/AsideMenu.vue';
 import { desktopExplorerContextKey } from '@/composables/useDesktopExplorerContext';
+import { loadCipherStatus } from '@/composables/useCipher';
 import { loadCloudDisks, useCloud } from '@/composables/useCloud';
 import { messages, setLocale } from '@/i18n';
 import type { CloudRestore } from '@/types/cloud';
@@ -25,6 +26,7 @@ const finished: CloudRestore = {
   restored: 2,
   failed: 0,
   failures: [],
+  encrypted: [],
   error: null,
 };
 
@@ -137,6 +139,7 @@ it('restores the selection to a folder, shows how far it is and how it ended', a
     folder: null,
     ids: ['p', 'k'],
     destination: 'vol/Back',
+    decrypt: false,
   });
   expect(progress.value).toMatchObject({ progress: 25, label: messages.en.cloudRestoring });
   await wrapper.get('[data-testid="cloud_stop"]').trigger('click');
@@ -147,22 +150,65 @@ it('restores the selection to a folder, shows how far it is and how it ended', a
 
   const failures = [{ name: 'a$&.txt', reason: 'cloud_missing' }];
   answers['GET api/cloud/restore'] = () =>
-    json({ ...finished, stopped: true, failed: 1, failures, error: 'nas_full' });
+    json({
+      ...finished,
+      stopped: true,
+      failed: 1,
+      failures,
+      encrypted: ['vol/a.gpg'],
+      error: 'nas_full',
+    });
   await vi.advanceTimersByTimeAsync(1000);
   await flushPromises();
   expect(context.cloudRestored).toHaveBeenCalledWith(
     'Files restored (2). Restore stopped. The disk of the NAS is full. Files not restored (1). a$&.txt',
+    [],
   );
   expect(progress.value).toBeNull();
   expect(wrapper.find('[data-testid="cloud_stop"]').exists()).toBe(false);
+});
+
+it('offers to decrypt what may be encrypted, and gives what to decrypt at the end', async () => {
+  answers['GET api/cloud/c-1/files'] = () =>
+    json({ files: [entry('k', 'key.asc'), entry('g', 'a.txt.gpg')], next: null });
+  answers['GET api/cipher'] = () => json({ installed: true, running: true, active: true });
+  answers['GET api/cloud/restore'] = () => json({ ...finished, encrypted: ['vol/a.txt.gpg'] });
+  const { wrapper, context } = await view();
+  const box = () => document.querySelector<HTMLInputElement>('[data-testid="cloud_decrypt"]');
+  const boxes = wrapper.findAll('input[name="cloud_entry"]');
+  await boxes[0]!.setValue(true);
+  await wrapper.get('[data-testid="cloud_restore"]').trigger('click');
+  expect(box()).toBeNull();
+  await boxes[1]!.setValue(true);
+  expect(box()).toBeNull();
+
+  await loadCipherStatus();
+  await flushPromises();
+  expect(box()!.checked).toBe(true);
+  const choose = async () => {
+    wrapper.getComponent(MoveDialog).vm.$emit('confirm', '/vol');
+    await flushPromises();
+    const last = vi.mocked(fetch).mock.calls.findLast(([, init]) => init?.method === 'POST')!;
+    return (JSON.parse(String(last[1]?.body)) as { decrypt: boolean }).decrypt;
+  };
+  expect(await choose()).toBe(true);
+  expect(context.cloudRestored).toHaveBeenCalledWith('Files restored (2).', ['vol/a.txt.gpg']);
+
+  await boxes[1]!.setValue(true);
+  await wrapper.get('[data-testid="cloud_restore"]').trigger('click');
+  box()!.click();
+  await flushPromises();
+  expect(await choose()).toBe(false);
+  answers['GET api/cipher'] = () => refused('off');
+  await loadCipherStatus();
 });
 
 it('says why a restore did not start, and follows one found under way', async () => {
   const { start, resume, progress } = useCloud();
   const ended = vi.fn();
   answers['POST api/cloud/c-1/restore'] = () => refused('restore_running', 409);
-  await start('c-1', null, ['a'], '/vol', ended);
-  expect(ended).toHaveBeenLastCalledWith(messages.en.cloudBusy);
+  await start('c-1', null, ['a'], '/vol', false, ended);
+  expect(ended).toHaveBeenLastCalledWith(messages.en.cloudBusy, []);
 
   ended.mockClear();
   await resume(ended);
@@ -176,7 +222,7 @@ it('says why a restore did not start, and follows one found under way', async ()
   answers['GET api/cloud/restore'] = () => new Response('', { status: 502 });
   await vi.advanceTimersByTimeAsync(1000);
   await following;
-  expect(ended).toHaveBeenCalledExactlyOnceWith(messages.en.cloudUnavailable);
+  expect(ended).toHaveBeenCalledExactlyOnceWith(messages.en.cloudUnavailable, []);
   await resume(ended);
   expect(ended).toHaveBeenCalledTimes(1);
 });

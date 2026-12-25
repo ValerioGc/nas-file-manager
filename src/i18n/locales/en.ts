@@ -17,6 +17,8 @@ export const en = {
   cloudMore: 'Show more items',
   cloudRestore: 'Restore',
   cloudStop: 'Stop restoring',
+  cloudDecrypt: 'Decrypt the encrypted copies',
+  cloudDecryptHint: 'The password is asked once the restore ends.',
   cloudRestoring: 'Restoring from the cloud disk',
   cloudRestored: 'Files restored ({count}).',
   cloudStopped: 'Restore stopped.',

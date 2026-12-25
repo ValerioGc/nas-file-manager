@@ -35,8 +35,9 @@ export async function startCloudRestore(
   folder: string | null,
   ids: string[],
   destination: string,
+  decrypt: boolean,
 ): Promise<void> {
-  const body = { folder, ids, destination: toBackendPath(destination) };
+  const body = { folder, ids, destination: toBackendPath(destination), decrypt };
   await call(`api/cloud/${encodeURIComponent(disk)}/restore`, 'POST', body);
 }
 

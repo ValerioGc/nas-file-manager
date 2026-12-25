@@ -46,8 +46,8 @@ export interface DesktopExplorerContext {
   openSidebar: () => void;
   pasteClipboard: () => void | Promise<void>;
   moveFilesToDestination: (files: FileEntry[], destination: string) => void | Promise<void>;
-  /** Shows how a restore from a cloud disk ended, with the folders it made. */
-  cloudRestored: (message: string) => void | Promise<void>;
+  /** Shows how a restore from a cloud disk ended and decrypts the paths given. */
+  cloudRestored: (message: string, encrypted: string[]) => void | Promise<void>;
   requestMove: (files: FileEntry[]) => void;
   upload: (files: FileList) => void | Promise<void>;
 }

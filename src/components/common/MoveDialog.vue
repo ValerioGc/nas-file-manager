@@ -114,6 +114,8 @@ function confirmMove() {
       <p v-if="filteredNodes.length === 0" class="move_dialog_empty">{{ t.empty }}</p>
     </div>
 
+    <slot></slot>
+
     <div class="move_dialog_actions">
       <button class="button secondary" type="button" @click="emit('close')">
         {{ t.close }}

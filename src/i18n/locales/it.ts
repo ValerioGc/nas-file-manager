@@ -17,6 +17,8 @@ export const it = {
   cloudMore: 'Mostra altri elementi',
   cloudRestore: 'Ripristina',
   cloudStop: 'Interrompi il ripristino',
+  cloudDecrypt: 'Decifra le copie cifrate',
+  cloudDecryptHint: 'La password viene richiesta al termine del ripristino.',
   cloudRestoring: 'Ripristino dal disco cloud in corso',
   cloudRestored: 'File ripristinati ({count}).',
   cloudStopped: 'Ripristino interrotto.',

@@ -36,5 +36,7 @@ export interface CloudRestore {
   restored: number;
   failed: number;
   failures: { name: string; reason: string }[];
+  /** Restored paths with encrypted copies to decrypt, none unless it was asked for. */
+  encrypted: string[];
   error: string | null;
 }

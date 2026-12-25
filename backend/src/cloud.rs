@@ -20,6 +20,7 @@ use axum::{
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::{
+    collections::BTreeSet,
     io,
     sync::{Arc, Mutex, MutexGuard, PoisonError},
     time::{Duration, UNIX_EPOCH},
@@ -33,6 +34,8 @@ const MAX_SELECTED: usize = 1000;
 const MAX_DEPTH: usize = 64;
 /// Failed files the page shows by name.
 const MAX_FAILURES: usize = 20;
+/// Extension of the encrypted copies.
+const ENCRYPTED: &str = ".gpg";
 /// Operation of the launcher that shows a restore.
 const TASK: &str = "nas-file-manager-cloud-restore";
 
@@ -56,6 +59,9 @@ pub struct Restore {
     pub restored: usize,
     pub failed: usize,
     pub failures: Vec<Failed>,
+    /// What the restore made in the chosen folder that holds encrypted copies, when they are to be
+    /// decrypted once it ends.
+    pub encrypted: BTreeSet<String>,
     /// Why the restore ended before its last file.
     pub error: Option<String>,
 }
@@ -94,6 +100,8 @@ struct RestoreRequest {
     folder: Option<String>,
     ids: Vec<String>,
     destination: String,
+    #[serde(default)]
+    decrypt: bool,
 }
 
 /// Why a file, or the whole restore, did not end.
@@ -155,6 +163,14 @@ fn numbered(name: &str, folder: bool, attempt: usize) -> String {
         }
         _ => format!("{name} ({attempt})"),
     }
+}
+
+/// The part of a restored path that stands right in the folder the restore writes to.
+fn top_of<'a>(destination: &str, path: &'a str) -> &'a str {
+    let inside = destination.len() + 1;
+    path.get(inside..)
+        .and_then(|rest| rest.find('/'))
+        .map_or(path, |end| &path[..inside + end])
 }
 
 /// The first free name for an entry in `folder`, given to `take`, which fails on a taken one.
@@ -314,14 +330,16 @@ impl Cloud {
         Ok((made.path, inside))
     }
 
-    /// Downloads one file beside its place and moves it there once complete.
-    async fn fetch(&self, disk: &str, folder: &str, entry: &Entry) -> Result<(), Halt> {
-        let (destination, partial) = {
+    /// Downloads one file beside its place and moves it there once complete. Gives its path.
+    async fn fetch(&self, disk: &str, folder: &str, entry: &Entry) -> Result<String, Halt> {
+        let (path, (destination, partial)) = {
             let (filesystem, folder, entry) =
                 (self.filesystem.clone(), folder.to_owned(), entry.clone());
             blocking(move || {
                 filesystem.verify_nas_mounts()?;
-                first_free(&folder, &entry, |path| filesystem.upload_paths(path))
+                first_free(&folder, &entry, |path| {
+                    Ok((path.to_owned(), filesystem.upload_paths(path)?))
+                })
             })
             .await
             .map_err(|error| disk_failed(&error))?
@@ -371,7 +389,7 @@ impl Cloud {
         .await
         .map_err(|error| disk_failed(&error))?;
         self.restore().restored += 1;
-        Ok(())
+        Ok(path)
     }
 
     async fn work(
@@ -380,11 +398,17 @@ impl Cloud {
         request: &RestoreRequest,
         destination: String,
     ) -> Result<(), Halt> {
-        for (folder, entry) in self.prepare(disk, request, destination).await? {
+        let files = self.prepare(disk, request, destination.clone()).await?;
+        for (folder, entry) in files {
             if self.restore().stopped {
                 return Err(Halt::Stopped);
             }
-            let result = self.fetch(disk, &folder, &entry).await;
+            let result = self.fetch(disk, &folder, &entry).await.map(|path| {
+                if request.decrypt && path.to_lowercase().ends_with(ENCRYPTED) {
+                    let top = top_of(&destination, &path).to_owned();
+                    self.restore().encrypted.insert(top);
+                }
+            });
             self.pass(entry.name, result)?;
         }
         Ok(())

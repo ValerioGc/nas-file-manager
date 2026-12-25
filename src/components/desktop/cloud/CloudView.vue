@@ -5,6 +5,7 @@ import cloudIcon from '@/assets/icons/cloud.svg?url';
 import infoIcon from '@/assets/icons/info.svg?url';
 import EmptyPlaceholder from '@/components/common/EmptyPlaceholder.vue';
 import MoveDialog from '@/components/common/MoveDialog.vue';
+import { cipherReady, ENCRYPTED_EXTENSION } from '@/composables/useCipher';
 import { useCloud } from '@/composables/useCloud';
 import { useDesktopExplorerContext } from '@/composables/useDesktopExplorerContext';
 import { useI18n } from '@/i18n';
@@ -28,6 +29,7 @@ const selected = ref<string[]>([]);
 const loading = ref(false);
 const error = ref('');
 const choosing = ref(false);
+const decrypting = ref(true);
 let latest = 0;
 
 const trail = computed<CloudFolder[]>(() => [
@@ -37,6 +39,16 @@ const trail = computed<CloudFolder[]>(() => [
 const folderId = computed(() => opened.value.at(-1)?.id ?? null);
 const allSelected = computed(
   () => entries.value.length > 0 && selected.value.length === entries.value.length,
+);
+/** Folders may hold encrypted copies, which are known only once restored. */
+const mayDecrypt = computed(
+  () =>
+    cipherReady.value &&
+    entries.value.some(
+      (entry) =>
+        selected.value.includes(entry.id) &&
+        (entry.folder || entry.name.toLowerCase().endsWith(ENCRYPTED_EXTENSION)),
+    ),
 );
 const dates = computed(
   () => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }),
@@ -85,9 +97,10 @@ function toggleAll() {
 
 function restoreTo(destination: string) {
   const ids = selected.value;
+  const decrypt = mayDecrypt.value && decrypting.value;
   choosing.value = false;
   selected.value = [];
-  void start(diskId.value, folderId.value, ids, destination, cloudRestored);
+  void start(diskId.value, folderId.value, ids, destination, decrypt, cloudRestored);
 }
 
 watch(diskId, () => {
@@ -227,7 +240,15 @@ onMounted(() => load());
       current-path="/"
       @close="choosing = false"
       @confirm="restoreTo"
-    />
+    >
+      <label v-if="mayDecrypt" class="cloud_decrypt">
+        <input v-model="decrypting" type="checkbox" data-testid="cloud_decrypt" />
+        <span>
+          {{ t.cloudDecrypt }}
+          <small>{{ t.cloudDecryptHint }}</small>
+        </span>
+      </label>
+    </MoveDialog>
   </section>
 </template>
 
@@ -359,6 +380,26 @@ onMounted(() => load());
 
   .cloud_detail {
     display: none;
+  }
+}
+
+.cloud_decrypt {
+  @extend %fx_row_center;
+  gap: 10px;
+  margin: 14px 0;
+  font-size: 13px;
+
+  input {
+    width: 20px;
+    height: 20px;
+    flex: 0 0 auto;
+  }
+
+  small {
+    display: block;
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 12px;
   }
 }
 

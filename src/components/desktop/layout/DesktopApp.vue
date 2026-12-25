@@ -175,11 +175,14 @@ const {
 
 const { progress: cloudProgress, resume: resumeCloudRestore } = useCloud();
 
-/** Shows how a restore from a cloud disk ended, with the folders it made. */
-async function cloudRestored(message: string) {
+/** Shows how a restore from a cloud disk ended, then asks the password of its encrypted copies. */
+async function cloudRestored(message: string, encrypted: string[]) {
   notice.value = message;
   await loadFolderTree();
   await refreshStorage();
+  if (encrypted.length > 0) {
+    await decryptFiles(encrypted.map((path) => ({ path })));
+  }
 }
 
 const { clipboard, clearClipboard, copyFiles, cutFiles } = useFileClipboard();

@@ -182,6 +182,42 @@ describe('useCipher', () => {
     expect(startCipherJob).toHaveBeenCalledTimes(2);
   });
 
+  it('splits a large selection in several operations with one outcome', async () => {
+    const cipher = await fresh();
+    const { options, encrypt, respond } = actions(cipher);
+    const files = Array.from({ length: 300 }, (_, index) => ({
+      ...note,
+      path: `/disk/note ${index}.txt`,
+    }));
+    const failures = [{ path: '/disk/note 0.txt', error: 'target_exists' }];
+    vi.mocked(startCipherJob).mockImplementation(async ({ paths }) =>
+      report({
+        files_total: paths.length,
+        written: paths,
+        failures: paths.includes('/disk/note 0.txt') ? failures : [],
+      }),
+    );
+    const run = async () => {
+      const running = encrypt(files);
+      respond({ useDefault: true, password: '', remember: false });
+      await running;
+    };
+    await run();
+    const sent = vi.mocked(startCipherJob).mock.calls.map(([request]) => request.paths);
+    expect(sent.length).toBeGreaterThan(1);
+    expect(sent.flat()).toEqual(files.map((file) => file.path));
+    expect(options.changed).toHaveBeenCalledTimes(1);
+    expect(options.failed).toHaveBeenCalledExactlyOnceWith(
+      '1 of 300 files not processed. A file with the same name already exists',
+    );
+
+    vi.mocked(startCipherJob)
+      .mockClear()
+      .mockResolvedValue(report({ state: 'cancelled' }));
+    await run();
+    expect(startCipherJob).toHaveBeenCalledTimes(1);
+  });
+
   it('tells why an operation could not start, stopped or left files behind', async () => {
     const cipher = await fresh();
     const { options, encrypt, respond } = actions(cipher);
