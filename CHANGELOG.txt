@@ -2,6 +2,23 @@
 
 All notable changes to nas-file-manager are documented in this file.
 
+## [0.9.8]
+
+### Added
+
+- Decrypt cloud copies at the end of a restore.
+- Browse cloud disks and restore their files.
+- Open PDF documents in Docs Reader.
+- Open audio files in Music Library.
+
+### Changed
+
+- Drop the deprecated config loader of vite.
+- Trim the comments.
+- Simplify the texts and messages.
+- Leave Sonar out of the release versions.
+- Align the documents with the current state.
+
 ## [0.9.7]
 
 ### Added

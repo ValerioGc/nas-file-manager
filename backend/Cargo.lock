@@ -1147,7 +1147,7 @@ dependencies = [
 
 [[package]]
 name = "nas-file-manager"
-version = "0.9.7"
+version = "0.9.8"
 dependencies = [
  "axum",
  "chrono",
