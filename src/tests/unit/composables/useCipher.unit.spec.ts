@@ -237,10 +237,10 @@ describe('useCipher', () => {
 
     expect(options.failed).toHaveBeenNthCalledWith(
       1,
-      'Too many items selected for one operation. Their folder can be selected instead.',
+      'Too many items selected. The folder that holds them can be selected instead.',
     );
     expect(options.done).toHaveBeenCalledWith(
-      'Operation stopped. The files done so far stay as they are.',
+      'Operation stopped. The files already processed stay as they are.',
     );
     expect(options.failed).toHaveBeenNthCalledWith(
       2,
@@ -340,7 +340,7 @@ describe('useCipher', () => {
     respond({ useDefault: false, password: 'right', remember: false });
     await failing;
     expect(options.failed).toHaveBeenCalledWith(
-      'The file is larger than 100 MB and has to be decrypted before it can be opened.',
+      'File larger than 100 MB. It has to be decrypted to be opened.',
     );
 
     const closed = open(sealed);

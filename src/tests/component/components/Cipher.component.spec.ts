@@ -91,7 +91,7 @@ it('asks the password of encrypted files and says who can open them', async () =
   await wrapper.setProps({
     prompt: opening({ files: [sealed.path, file.path], lock: null, retry: true }),
   });
-  expect(wrapper.text()).toContain('The password given does not open these files.');
+  expect(wrapper.text()).toContain('The password entered does not open these files.');
   expect(wrapper.text()).toContain('may use different passwords');
   await wrapper.setProps({ prompt: opening({ lock: null }) });
   expect(wrapper.find('.cipher_dialog_hint').exists()).toBe(false);
@@ -115,7 +115,7 @@ it('shows images and text opened in memory, and says when a file cannot be shown
   await flushPromises();
   expect(wrapper.get('[data-testid="encrypted_preview_text"]').text()).toBe('plain text');
   await wrapper.setProps({ content: { name: 'movie.mkv', blob: new Blob(['x']) } });
-  expect(wrapper.text()).toContain('This kind of file cannot be shown here.');
+  expect(wrapper.text()).toContain('Preview not available for this file type.');
   await wrapper.get('.icon_button').trigger('click');
   expect(wrapper.emitted('close')).toHaveLength(1);
   wrapper.unmount();

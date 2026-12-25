@@ -187,7 +187,7 @@ it('shows the room of the previews, changes its limit and empties it', async () 
   await flushPromises();
   expect(previewCacheUsage).toHaveBeenCalled();
   expect(wrapper.get('[data-testid="settings_preview_cache_used"]').text()).toBe(
-    'Previews kept 5 MB',
+    'Saved previews 5 MB',
   );
   const limit = wrapper.get('[data-testid="settings_preview_cache_limit"]');
   expect(limit.findAll('option').map((option) => option.text())).toEqual([
@@ -214,7 +214,7 @@ it('shows the room of the previews, changes its limit and empties it', async () 
   vi.mocked(emptyPreviewCache).mockRejectedValueOnce(new Error('offline'));
   await wrapper.get('[data-testid="settings_preview_cache_empty"]').trigger('click');
   await flushPromises();
-  expect(wrapper.text()).toContain('Space of the previews not available.');
+  expect(wrapper.text()).toContain('Space of the previews unavailable.');
   wrapper.unmount();
   setLocale('it');
 });

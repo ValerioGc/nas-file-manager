@@ -27,7 +27,7 @@ export const it = {
   cloudExpired: 'L’accesso all’account è scaduto. Il disco va ricollegato nell’app Dischi.',
   cloudOffline: 'Il servizio cloud non è raggiungibile.',
   cloudLimited:
-    'Il servizio cloud ha limitato le richieste. È necessario attendere qualche minuto.',
+    'Limite di richieste del servizio cloud raggiunto. È possibile riprovare tra qualche minuto.',
   cloudGone: 'L’elemento non è più presente nel disco cloud.',
   cloudRemoved: 'Il disco cloud non è più collegato.',
   cloudNasFull: 'Lo spazio sul disco del NAS è esaurito.',
@@ -36,7 +36,7 @@ export const it = {
   trashUsed: 'Dimensione cestino: {size}',
   trashDisableTitle: 'Disattivare il cestino?',
   trashDisableMessage:
-    'Le nuove eliminazioni saranno definitive. I file già presenti resteranno recuperabili fino alla scadenza di {days} giorni dalla loro eliminazione.',
+    'Le nuove eliminazioni saranno definitive. I file già nel cestino restano ripristinabili per {days} giorni dall’eliminazione.',
   trashDisable: 'Disattiva',
   trashEmptyAlso: 'Svuota anche il cestino ed elimina definitivamente i file presenti',
   hideFile: 'Nascondi',
@@ -79,9 +79,9 @@ export const it = {
   shareSettings: 'Condivisione in rete',
   shareTitle: 'Condividi in rete',
   shareHint:
-    'La cartella sarà visibile ai computer della rete locale, Windows e Linux, ma non da Internet.',
+    'La cartella sarà visibile ai computer Windows e Linux della rete locale, ma non da Internet.',
   shareActiveHint:
-    'Cartella condivisa nella rete locale, raggiungibile da Esplora file di Windows o dal file manager di Linux con uno dei seguenti indirizzi.',
+    'Cartella raggiungibile da Esplora file di Windows o dal file manager di Linux con uno dei seguenti indirizzi.',
   shareAddresses: 'Indirizzi della condivisione',
   sharePermissions: 'Permessi',
   shareReadOnly: 'Solo lettura',
@@ -94,7 +94,7 @@ export const it = {
     'Accessibile da tutta la rete locale. Alcune versioni di Windows rifiutano l’accesso senza password.',
   sharePassword: 'Password dell’account',
   sharePasswordHint:
-    'Richiesta una sola volta, viene aggiornata automaticamente a ogni cambio della password.',
+    'Richiesta una sola volta, poi aggiornata a ogni cambio della password dell’account.',
   sharePasswordWrong: 'Password non corretta.',
   sharePasswordThrottled: 'Troppi tentativi. Riprovare tra qualche minuto.',
   shareUnavailable: 'Condivisione in rete non disponibile su questo NAS.',
@@ -171,7 +171,7 @@ export const it = {
   download: 'Scarica',
   details: 'Dettagli',
   detailsPanel: 'Pannello dettagli',
-  detailsPanelDescription: 'Senza pannello, un clic su una cartella la apre.',
+  detailsPanelDescription: 'Con il pannello disattivato, un clic apre le cartelle.',
   detailsInGrid: 'Nella vista griglia',
   detailsInList: 'Nella vista elenco',
   increase: 'Aumenta',
@@ -197,8 +197,7 @@ export const it = {
   noFavoritesHint:
     'Le cartelle e i file aggiunti ai preferiti con la stella o dal loro menu vengono elencati qui.',
   noShares: 'Nessuna cartella condivisa',
-  noSharesHint:
-    'Le cartelle condivise nella rete locale dal menu Condividi in rete vengono elencate qui.',
+  noSharesHint: 'Le cartelle condivise dal menu Condividi in rete vengono elencate qui.',
   noResults: 'Nessun risultato',
   noResultsHint: 'Nessun elemento corrisponde alla ricerca.',
   pickFolder: 'Seleziona cartella',
@@ -269,7 +268,7 @@ export const it = {
   animatedPreviewsDescription: 'Riproduce le anteprime video al passaggio del mouse.',
   previewCacheLimit: 'Spazio per le miniature',
   previewCacheLimitDescription:
-    'Le miniature restano sul NAS per velocizzare l’apertura delle cartelle. Oltre questo limite vengono rimosse quelle usate meno di recente.',
+    'Le miniature salvate velocizzano l’apertura delle cartelle. Oltre questo limite vengono rimosse quelle usate meno di recente.',
   previewCacheUsed: 'Miniature salvate {size}',
   previewCacheReading: 'Lettura dello spazio in corso',
   previewCacheEmpty: 'Svuota',
@@ -288,9 +287,9 @@ export const it = {
   cipherOpenTitle: 'Password richiesta',
   cipherUseDefault: 'Password predefinita del NAS',
   cipherUseDefaultHint:
-    'I file si aprono con la password predefinita impostata nel centro sicurezza.',
+    'I file si aprono con la password predefinita impostata nel Centro sicurezza.',
   cipherOwnHint:
-    'Almeno 14 caratteri. La password non viene salvata, e senza di essa o la chiave di recupero i file non si possono aprire.',
+    'Almeno 14 caratteri. La password non viene salvata e i file si aprono solo con essa o con la chiave di recupero.',
   cipherPassword: 'Password',
   cipherConfirm: 'Conferma password',
   cipherWeakPassword: 'La password richiede almeno 14 caratteri',
@@ -302,7 +301,7 @@ export const it = {
   cipherLockRecovery: 'Il file si apre solo con la chiave di recupero.',
   cipherLockOther: 'Il file è cifrato con chiavi non presenti su questo NAS.',
   cipherLockMixed:
-    'I file selezionati possono usare password diverse. La password inserita apre i file a cui corrisponde e per gli altri viene chiesta di nuovo.',
+    'I file selezionati possono usare password diverse. La password viene richiesta di nuovo per i file che non apre.',
   cipherRetry: 'La password inserita non apre questi file.',
   cipherEncrypting: 'Cifratura in corso',
   cipherDecrypting: 'Decifratura in corso',
@@ -310,20 +309,20 @@ export const it = {
   cipherDecrypted: 'File decifrati ({count})',
   cipherStopped: 'Operazione interrotta. I file già elaborati restano come sono.',
   cipherPartial: '{failed} file su {total} non elaborati. {reason}',
-  cipherInMemory: 'Aperto solo in memoria, nulla è stato scritto in chiaro sul disco.',
+  cipherInMemory: 'Aperto solo in memoria, nessuna copia in chiaro sul disco.',
   cipherNoPreview:
-    'Questo tipo di file non si può mostrare qui. Per aprirlo con la sua applicazione va prima decifrato.',
+    'Anteprima non disponibile per questo tipo di file. Per aprirlo è necessario decifrarlo.',
   cipherWrongPassword: 'Password errata',
   cipherPasswordRequired: 'Password richiesta',
   cipherDamaged: 'Il file è danneggiato',
   cipherTargetExists: 'Esiste già un file con lo stesso nome',
-  cipherTooLarge: 'Il file supera i 100 MB. Per aprirlo va prima decifrato.',
+  cipherTooLarge: 'File superiore a 100 MB. Per aprirlo è necessario decifrarlo.',
   cipherNotActive: 'Il motore di cifratura non è attivo',
   cipherNoKey: 'Nessuna chiave di questo NAS apre il file',
   cipherInvalidPath: 'Percorso non valido',
   cipherTooManyFiles: 'La selezione contiene più di 100.000 file',
   cipherSelectionTooLarge:
-    'Troppi elementi selezionati per una sola operazione. Si può selezionare la cartella che li contiene.',
+    'Troppi elementi selezionati. È possibile selezionare la cartella che li contiene.',
   cipherDiskError: 'Errore di lettura o scrittura sul disco',
   cipherUnavailable: 'Il motore di cifratura non è raggiungibile',
 } as const;

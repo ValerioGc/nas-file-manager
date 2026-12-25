@@ -523,7 +523,7 @@ test('makes a small preview of a photo that the browser keeps, and shows its roo
     ).toBeVisible();
     await page.getByRole('button', { name: 'Settings' }).click();
     await page.getByRole('tab', { name: 'Previews' }).click();
-    await expect(page.getByTestId('settings_preview_cache_used')).toContainText('Previews kept');
+    await expect(page.getByTestId('settings_preview_cache_used')).toContainText('Saved previews');
     await expect(page.getByTestId('settings_preview_cache_limit')).toHaveValue(String(2 ** 31));
   } finally {
     await page.request.delete('/api/files?path=Documents%2Fe2e-pixel.png');
@@ -767,7 +767,7 @@ test('opens an encrypted file in memory and encrypts another with the default pa
   await page.getByTestId('cipher_password').fill('a wrong password');
   await page.getByTestId('cipher_submit').click();
   await expect(page.getByTestId('cipher_dialog')).toContainText(
-    'The password given does not open these files.',
+    'The password entered does not open these files.',
   );
   await page.getByTestId('cipher_password').fill('the right password');
   await page.getByTestId('cipher_submit').click();
