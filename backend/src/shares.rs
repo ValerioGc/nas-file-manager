@@ -1,11 +1,8 @@
-//! Folders shared by Explorer on the local network through Samba. Windows and Linux open them as
-//! `\\nas\name` and `smb://nas/name`.
+//! Folders shared on the local network through Samba.
 //!
-//! The list lives in the app database, keyed by the UI path. At every change and at start the full
-//! list goes to the launcher (`PUT /api/apps/self/shares` on `NAS_LAUNCHER_SOCKET`) with the
-//! machine path of each folder. The launcher validates it and updates Samba and the firewall. A
-//! change the launcher rejects is not saved. A protected share requires the account user and
-//! password, which the gateway hands to Samba, so the app never sees the password.
+//! The list is in the app database, and at every change and at start it goes to the launcher, which
+//! checks it and updates Samba and the firewall. A change the launcher rejects is not saved. The
+//! password of the protected shares goes from the gateway to Samba, never through this app.
 
 use crate::filesystem::{FileEntry, Filesystem};
 use crate::launcher::Launcher;
@@ -37,7 +34,6 @@ pub struct Shares {
     launcher: Launcher,
 }
 
-/// One shared folder, as the page shows it.
 #[derive(Debug, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SharedFolder {
@@ -48,7 +44,6 @@ pub struct SharedFolder {
     pub entry: Option<FileEntry>,
 }
 
-/// The shares and what the page needs to offer them.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Overview {
@@ -104,13 +99,12 @@ impl From<io::Error> for Refused {
     }
 }
 
-/// UI path from a request, without leading and trailing slashes.
 pub fn normalized(path: &str) -> String {
     path.trim_matches('/').to_owned()
 }
 
-/// Share name for a folder, its own name with the characters Windows or Samba reject replaced by
-/// `_`. It never matches a Samba section or another share.
+/// The name of the folder with the characters Windows or Samba reject replaced by `_`, unlike any
+/// Samba section or other share.
 pub fn share_name(folder: &str, taken: &[String]) -> String {
     let cleaned: String = folder
         .chars()
@@ -176,14 +170,13 @@ impl Shares {
         .map_err(|_| unavailable())
     }
 
-    /// Machine path and entry of the folder, when it is available.
     async fn folder(&self, path: &str) -> io::Result<(PathBuf, FileEntry)> {
         let filesystem = self.filesystem.clone();
         let path = path.to_owned();
         blocking(move || filesystem.shared_folder(path)).await
     }
 
-    /// Sends the full list to the launcher, leaving out unavailable folders until they return.
+    /// Leaves out the folders not available now, until they return.
     async fn hand_over(&self, rows: &[Row]) -> Result<(), Refused> {
         let recycle = self.filesystem.trash_enabled()
             && self
@@ -233,14 +226,14 @@ impl Shares {
         ))
     }
 
-    /// Commits a change once the launcher accepted the resulting list, otherwise leaves it unsaved.
+    /// Saves a change only once the launcher accepted the resulting list.
     async fn settle(&self, mut transaction: Transaction<'_, Sqlite>) -> Result<(), Refused> {
         let rows = Self::rows(&mut *transaction).await?;
         self.hand_over(&rows).await?;
         transaction.commit().await.map_err(|_| unavailable())
     }
 
-    /// Syncs the launcher with the database at start, after an update or a restore of either.
+    /// At start, since an update or a restore may have changed either side.
     pub async fn hand_over_saved(&self) {
         let rows = match Self::rows(&self.pool).await {
             Ok(rows) => rows,
@@ -254,7 +247,6 @@ impl Shares {
         }
     }
 
-    /// Moves the shares of a renamed or moved folder and of its subfolders.
     pub async fn relocated(&self, from: &str, to: &str) {
         let (from, to) = (normalized(from), normalized(to));
         let changed = async {
@@ -281,7 +273,6 @@ impl Shares {
         }
     }
 
-    /// Removes the shares of a deleted folder and of its subfolders.
     pub async fn forgotten(&self, path: &str) {
         let path = normalized(path);
         let changed = async {
@@ -336,7 +327,6 @@ async fn list(State(shares): State<Shares>) -> Result<Json<Overview>, Refused> {
     }))
 }
 
-/// Shares a folder, or changes how it is shared.
 async fn share(
     State(shares): State<Shares>,
     Json(request): Json<ShareRequest>,
@@ -375,7 +365,6 @@ async fn share(
     }))
 }
 
-/// Stops sharing a folder.
 async fn unshare(
     State(shares): State<Shares>,
     Query(query): Query<PathQuery>,

@@ -1,6 +1,5 @@
-//! Cache endpoints for the launcher on `/internal/cache` (`cache` capability), covering image
-//! previews and the search index. Both are rebuilt from the files, previews on demand and the index
-//! immediately.
+//! Cache endpoints for the launcher (`cache` capability), for image previews and search index. Both
+//! are rebuilt from the files, the index at once and the previews on demand.
 
 use crate::filesystem::Filesystem;
 use crate::search::SearchIndex;
@@ -90,8 +89,8 @@ async fn clear(State(caches): State<Caches>, Path(id): Path<String>) -> Response
     }
 }
 
-/// Trash of the disks for the Cleanup app (`trash` capability). It is not a cache because its
-/// content cannot be rebuilt, but it is emptied the same way.
+/// Trash of the disks for the Cleanup app (`trash` capability), emptied like a cache although it
+/// cannot be rebuilt.
 async fn trash_usage(State(caches): State<Caches>) -> Response {
     let filesystem = caches.filesystem.clone();
     let disks = tokio::task::spawn_blocking(move || filesystem.trash_disks())

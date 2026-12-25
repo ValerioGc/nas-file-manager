@@ -54,8 +54,8 @@ struct PreviewQuery {
     v: Option<String>,
 }
 
-/// Images decoded concurrently for previews, so a photo folder does not take every core and
-/// hundreds of megabytes at once. Cached previews never wait for it.
+/// Images decoded at once for previews, so a photo folder does not take every core and hundreds of
+/// megabytes. Cached previews never wait.
 static DECODES: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
 
 #[derive(Debug, Deserialize)]
@@ -145,7 +145,7 @@ pub fn router(filesystem: Filesystem) -> Router {
                 let guard = guard.clone();
                 async move {
                     // Read again only when the watch is not running or saw a volume go, so the
-                    // refusal carries the reason of the moment.
+                    // refusal carries the current reason.
                     if guard.mounts_connected() != Some(true) {
                         if let Err(error) = blocking(move || guard.verify_nas_mounts()).await {
                             return (StatusCode::SERVICE_UNAVAILABLE, error.to_string())
@@ -388,8 +388,7 @@ async fn list_archive(
         .map(Json)
 }
 
-/// Partial upload removed unless finished, also when the client disconnects and the request is
-/// dropped halfway.
+/// Removes a partial upload unless it finished, also when the client disconnects.
 struct Partial(Option<std::path::PathBuf>);
 
 impl Drop for Partial {
@@ -422,7 +421,7 @@ async fn receive(body: Body, partial: &Path) -> io::Result<()> {
     file.sync_all().await
 }
 
-/// Uploads have no size limit because the body is streamed to disk.
+/// No size limit, because the body is streamed to disk.
 async fn upload_file(
     State(filesystem): State<Filesystem>,
     search: Option<Extension<SearchIndex>>,
@@ -469,8 +468,8 @@ async fn download_file(
     Ok(response)
 }
 
-/// Type a download is served as. Videos keep theirs, so the browser can play a preview, since no
-/// video runs scripts. Every other file is a plain download and never opens in the page.
+/// Videos keep their type, so the browser can play them, since no video runs scripts. Every other
+/// file is a plain download and never opens in the page.
 fn served_type(path: &Path) -> &'static str {
     match filesystem::extension_of(path).as_str() {
         "mp4" => "video/mp4",
@@ -502,8 +501,7 @@ async fn create_file(
     Ok((StatusCode::CREATED, Json(entry)))
 }
 
-/// Moves the network shares of a renamed, moved or deleted folder along with it, when Explorer has
-/// shares (`shares`).
+/// The network shares follow a folder renamed, moved or deleted.
 async fn rename_entry(
     State(filesystem): State<Filesystem>,
     shares: Option<Extension<Shares>>,

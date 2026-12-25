@@ -1,7 +1,6 @@
-//! Encryption of files with the engine of the NAS, reached through the launcher
-//! (`/api/cipher` on `NAS_LAUNCHER_SOCKET`, permission `cipher`). The page sends the paths it
-//! shows, this module turns them into paths on disk and the answers back, so the browser never
-//! learns where the volumes are mounted.
+//! Encryption of files with the engine of the NAS, reached through the launcher (permission
+//! `cipher`). The paths of the page are turned into paths on disk and back here, so the browser
+//! never learns where the volumes are mounted.
 
 use crate::filesystem::Filesystem;
 use crate::launcher::{Launcher, Reply};
@@ -23,7 +22,7 @@ const INSPECTED_PER_REQUEST: usize = 500;
 const MAX_BODY: usize = 30 * 1024;
 /// Time an operation or an opening may take before the launcher answers.
 const ENGINE_TIMEOUT: Duration = Duration::from_secs(130);
-/// Most paths one operation may select. Their folders are walked by the engine.
+/// The engine walks their folders.
 const MAX_SELECTED: usize = 1000;
 /// Longest password the launcher passes on.
 const MAX_SECRET: usize = 1024;
@@ -34,7 +33,6 @@ pub struct Cipher {
     launcher: Launcher,
 }
 
-/// Reason a request was refused, with the status sent to the page.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Refused(pub StatusCode, pub String);
 
@@ -74,7 +72,6 @@ pub enum Action {
     Open,
 }
 
-/// Who can open the files an operation encrypts.
 #[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Lock {
@@ -128,7 +125,6 @@ fn selection(paths: &[String]) -> Result<(), Refused> {
     }
 }
 
-/// The body of an operation for the engine, with the paths on disk.
 pub fn job_body(request: &JobRequest, paths: &[PathBuf]) -> Result<Value, Refused> {
     selection(&request.paths)?;
     secret(request.password.as_ref())?;
@@ -158,7 +154,6 @@ pub fn job_body(request: &JobRequest, paths: &[PathBuf]) -> Result<Value, Refuse
     Ok(body)
 }
 
-/// Groups of paths small enough for one inspection each.
 pub fn batches(paths: &[String]) -> Vec<&[String]> {
     let mut groups = Vec::new();
     let mut start = 0;
@@ -188,7 +183,6 @@ pub(crate) fn refusal(reply: &Reply) -> Refused {
     Refused(status, reason)
 }
 
-/// The answer of the launcher passed on to the page as it came, JSON when it names no type.
 pub(crate) fn passed_on(reply: Reply) -> Response {
     let status = StatusCode::from_u16(reply.status).unwrap_or(StatusCode::BAD_GATEWAY);
     let kind = reply.kind.unwrap_or_else(|| "application/json".to_owned());
@@ -223,7 +217,6 @@ impl Cipher {
             .map_err(unavailable)
     }
 
-    /// Paths on disk of the paths the page sent, in the same order.
     async fn on_disk(&self, paths: Vec<String>) -> Result<Vec<PathBuf>, Refused> {
         let filesystem = self.filesystem.clone();
         Ok(blocking(move || {
@@ -235,7 +228,6 @@ impl Cipher {
         .await?)
     }
 
-    /// Paths of an engine report turned back into the paths the page shows.
     fn shown(&self, mut report: Value) -> Value {
         let show = |value: &mut Value| {
             if let Some(path) = value.as_str() {
@@ -276,7 +268,6 @@ impl Cipher {
     }
 }
 
-/// Whether the engine is installed and active, as the launcher reports it.
 async fn status(State(cipher): State<Cipher>) -> Response {
     match cipher.call("GET", "/api/cipher", None).await {
         Ok(reply) => passed_on(reply),
@@ -284,8 +275,7 @@ async fn status(State(cipher): State<Cipher>) -> Response {
     }
 }
 
-/// Whether each file is encrypted, and who can open it. A path that cannot be read here is
-/// reported as such without asking the engine.
+/// A path that cannot be read here is reported as such without asking the engine.
 async fn inspect(
     State(cipher): State<Cipher>,
     Json(request): Json<InspectRequest>,
@@ -342,8 +332,7 @@ async fn inspect(
     Ok(Json(states))
 }
 
-/// Starts encrypting or decrypting the selection. The saved previews of the images about to be
-/// encrypted are removed first.
+/// The saved previews of the images about to be encrypted are removed first.
 async fn start(State(cipher): State<Cipher>, Json(request): Json<JobRequest>) -> Response {
     if let Err(refused) = selection(&request.paths) {
         return refused.into_response();

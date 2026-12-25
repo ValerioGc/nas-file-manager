@@ -105,7 +105,6 @@ export function useCipher() {
   return { ready: cipherReady, lockOf, isEncrypted };
 }
 
-/** Name of the file once opened, the encrypted name without its extension. */
 export function plainName(name: string) {
   return name.toLowerCase().endsWith(ENCRYPTED_EXTENSION) &&
     name.length > ENCRYPTED_EXTENSION.length
@@ -156,7 +155,7 @@ async function runInGroups(request: CipherJobRequest, progress: (percentage: num
   return whole;
 }
 
-/** Starts an operation and follows it until it ends. */
+/** Returns once the operation ends. */
 export async function runCipherJob(
   request: CipherJobRequest,
   progress: (report: CipherReport) => void,
@@ -183,7 +182,6 @@ interface CipherActionOptions {
   changed: () => Promise<void>;
 }
 
-/** Encrypting, decrypting and opening files, with the password dialog they need. */
 export function useCipherActions(options: CipherActionOptions) {
   const { t } = useI18n();
   const { lockOf } = useCipher();
@@ -326,7 +324,6 @@ export function useCipherActions(options: CipherActionOptions) {
     }
   }
 
-  /** Opens an encrypted file in memory and shows it, without writing it in clear. */
   async function open(file: FileEntry) {
     let secret = remembered();
     let retry = false;

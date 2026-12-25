@@ -1,6 +1,5 @@
-//! Cloud disks, browsed through the launcher (`/api/cloud` on `NAS_LAUNCHER_SOCKET`, permission
-//! `cloud`) and never written. What is chosen comes back to a folder of the NAS, one restore at a
-//! time, without replacing a file already there.
+//! Cloud disks, browsed through the launcher (permission `cloud`) and never written. A selection is
+//! restored to a folder of the NAS, one restore at a time, without replacing files already there.
 
 use crate::{
     blocking,
@@ -32,7 +31,6 @@ const TIMEOUT: Duration = Duration::from_secs(60);
 const MAX_SELECTED: usize = 1000;
 /// Folders inside one another that a restore follows.
 const MAX_DEPTH: usize = 64;
-/// Failed files the page shows by name.
 const MAX_FAILURES: usize = 20;
 /// Extension of the encrypted copies.
 const ENCRYPTED: &str = ".gpg";
@@ -47,7 +45,6 @@ pub struct Cloud {
     restore: Arc<Mutex<Restore>>,
 }
 
-/// The restore under way, or the last one.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Restore {
@@ -59,8 +56,7 @@ pub struct Restore {
     pub restored: usize,
     pub failed: usize,
     pub failures: Vec<Failed>,
-    /// What the restore made in the chosen folder that holds encrypted copies, when they are to be
-    /// decrypted once it ends.
+    /// Restored entries that hold encrypted copies, when they are to be decrypted at the end.
     pub encrypted: BTreeSet<String>,
     /// Why the restore ended before its last file.
     pub error: Option<String>,
@@ -173,7 +169,7 @@ fn top_of<'a>(destination: &str, path: &'a str) -> &'a str {
         .map_or(path, |end| &path[..inside + end])
 }
 
-/// The first free name for an entry in `folder`, given to `take`, which fails on a taken one.
+/// `take` fails on a taken name.
 fn first_free<T>(
     folder: &str,
     entry: &Entry,
@@ -230,7 +226,6 @@ impl Cloud {
             .map_err(unavailable)
     }
 
-    /// Everything a folder of the disk holds.
     async fn list(&self, disk: &str, folder: Option<&str>) -> Result<Vec<Entry>, Halt> {
         let mut entries = Vec::new();
         let mut page: Option<String> = None;
@@ -460,7 +455,6 @@ async fn state(State(cloud): State<Cloud>) -> Json<Restore> {
     Json(cloud.restore().clone())
 }
 
-/// Starts copying the selection to a folder of the NAS.
 async fn restore(
     State(cloud): State<Cloud>,
     RoutePath(disk): RoutePath<String>,

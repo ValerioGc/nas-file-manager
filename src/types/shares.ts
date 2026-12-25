@@ -1,12 +1,10 @@
 import type { FileEntry } from '@/types/files';
 
-/** A folder shared over SMB on the local network. */
 export interface SharedFolder {
   path: string;
   /** Share name seen by network clients. */
   name: string;
   writable: boolean;
-  /** Requires the account credentials, otherwise guests can open it. */
   protected: boolean;
   /** Null while the folder is unavailable, for example on an unplugged disk. */
   entry: FileEntry | null;

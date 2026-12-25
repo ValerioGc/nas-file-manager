@@ -9,8 +9,8 @@ import { filterHiddenEntries } from '@/utils/fileDisplay';
 import { buildFolderTree } from '@/utils/folderTree';
 
 /**
- * Folder tree of the sidebar and of the move dialog, with the NAS disks first and then the USB
- * drives and network shares in groups of their own. It follows the hidden files setting.
+ * Folder tree with the NAS disks first, then USB drives and network shares in groups of their own.
+ * Follows the hidden files setting.
  */
 export function useFolderTree(rootName: Ref<string>) {
   const { t } = useI18n();

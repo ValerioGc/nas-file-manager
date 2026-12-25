@@ -1,15 +1,10 @@
-//! Trash of the disks. Each disk has a `.nas-trash` folder at its root that keeps the tree of the
-//! original folders and one version per path, a new deletion replacing the previous one. Moving
-//! into it is a rename on the same disk, instant for any size. Explorer, its search and its index
-//! never show it, and it is read only through the functions below.
+//! Trash of the disks. Each disk keeps in `.nas-trash` the tree of the original folders, with one
+//! version per path. Moving into it is a rename on the same disk, and Explorer, search and index
+//! never show it.
 //!
-//! The change time (ctime) of a file records its rename by Samba or the sync. Explorer also records
-//! the time itself, including every descendant of a deleted directory. The ctime of a parent cannot
-//! date a file, since later deletions into the same directory would reset its age. Disks without a
-//! reliable ctime (exFAT, NTFS) are detected and Explorer keeps their dates in the database.
-//!
-//! The service on top adds the settings (on by default, 30 days), the page routes and the daily
-//! expiry.
+//! The change time (ctime) of a file dates its deletion. Explorer also records the time of every
+//! deleted entry, because later deletions reset the ctime of a folder and some disks (exFAT, NTFS)
+//! have no reliable one.
 
 use crate::filesystem::{
     file_kind, move_across_devices, sort_folders_first, FileEntry, FileKind, Filesystem,
@@ -53,7 +48,6 @@ pub struct TrashEntry {
     pub deleted_at: u64,
 }
 
-/// The trash of one disk.
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct TrashDisk {
@@ -101,8 +95,7 @@ fn filesystem_type(path: &Path) -> Option<String> {
         .map(|(_, kind)| kind)
 }
 
-/// Refuses symbolic links in directory paths and gives new shared directories group access.
-/// The volume root is trusted. Components beneath it must be directories within that volume.
+/// Refuses links below the volume root and gives new shared directories group access.
 fn checked_directories(base: &Path, path: &Path, create: bool) -> io::Result<()> {
     let relative = path
         .strip_prefix(base)
@@ -145,8 +138,8 @@ impl Filesystem {
         self.trash.load(Ordering::Relaxed)
     }
 
-    /// Marks on every disk whether its trash is on, with `.nas-trash-off` at its root while it is
-    /// off. A read-only disk keeps its previous state.
+    /// Marks each disk with `.nas-trash-off` while the trash is off. A read-only disk keeps its
+    /// state.
     pub fn mark_trash(&self) {
         for (_, _, base) in self.trash_bases() {
             let marker = base.join(TRASH_OFF);
@@ -158,7 +151,6 @@ impl Filesystem {
         }
     }
 
-    /// Disks that have a trash, with id, name and root folder.
     fn trash_bases(&self) -> Vec<(String, String, PathBuf)> {
         if self.volumes.is_empty() && !self.nas_mode {
             return vec![(String::new(), String::new(), self.root.clone())];
@@ -169,7 +161,6 @@ impl Filesystem {
             .collect()
     }
 
-    /// Disk of a path, by id and root.
     fn trash_base(&self, real: &Path) -> Option<(String, PathBuf)> {
         self.trash_bases()
             .into_iter()
@@ -177,7 +168,6 @@ impl Filesystem {
             .map(|(id, _, base)| (id, base))
     }
 
-    /// UI path of a disk path.
     fn shown(&self, id: &str, relative: &Path) -> String {
         let relative = relative.to_string_lossy().replace('\\', "/");
         match (id.is_empty(), relative.is_empty()) {
@@ -187,7 +177,7 @@ impl Filesystem {
         }
     }
 
-    /// Moves a file or folder into the trash of its disk, replacing any entry with the same path.
+    /// Replaces any entry with the same path.
     pub fn move_to_trash(&self, real: &Path) -> io::Result<PathBuf> {
         let (_, base) = self
             .trash_base(real)
@@ -245,7 +235,6 @@ impl Filesystem {
             .unwrap_or_default()
     }
 
-    /// Disks with their trash size and item count.
     pub fn trash_disks(&self) -> Vec<TrashDisk> {
         self.trash_bases()
             .into_iter()
@@ -269,7 +258,6 @@ impl Filesystem {
             .collect()
     }
 
-    /// Trash content under a folder, by original path. A disk is its own top level.
     pub fn trash_list(&self, path: impl AsRef<Path>) -> io::Result<Vec<TrashEntry>> {
         let (folder, original) = self.trash_location(path)?;
         let (id, base) = self
@@ -301,7 +289,7 @@ impl Filesystem {
         Ok(listed)
     }
 
-    /// Restores an entry to its original path. An existing item is kept unless `replace` is set.
+    /// An existing item is kept unless `replace` is set.
     pub fn restore(&self, path: impl AsRef<Path>, replace: bool) -> io::Result<FileEntry> {
         let (inside, original) = self.trash_location(path)?;
         self.require_trash_entry(&inside)?;
@@ -327,7 +315,6 @@ impl Filesystem {
         self.entry_from_path(original)
     }
 
-    /// Permanently deletes a trash entry.
     pub fn purge(&self, path: impl AsRef<Path>) -> io::Result<()> {
         let (inside, _) = self.trash_location(path)?;
         self.require_trash_entry(&inside)?;
@@ -341,7 +328,6 @@ impl Filesystem {
         Ok(())
     }
 
-    /// Empties the trash of a disk, or of every disk.
     pub fn empty_trash(&self, disk: Option<&str>) -> io::Result<()> {
         for (id, _, base) in self.trash_bases() {
             if disk.is_some_and(|disk| disk != id) {
@@ -366,7 +352,7 @@ impl Filesystem {
         Ok(())
     }
 
-    /// Every file in every trash, with its deletion time when the disk can tell.
+    /// With the deletion time when the disk can tell.
     pub fn trash_files(&self) -> Vec<TrashFile> {
         let mut files = Vec::new();
         for (_, _, base) in self.trash_bases() {
@@ -398,7 +384,7 @@ impl Filesystem {
         files
     }
 
-    /// Removes an expired trash file and the folders it leaves empty.
+    /// Also removes the folders left empty.
     pub fn expire(&self, path: &Path) -> io::Result<()> {
         let base = self
             .trash_bases()
@@ -508,7 +494,6 @@ fn refused(status: StatusCode, message: &str) -> Response {
     (status, Json(json!({ "error": message }))).into_response()
 }
 
-/// Filesystem error with the HTTP status the page expects.
 fn failed(error: &io::Error) -> Response {
     refused(
         status_of(error, StatusCode::INTERNAL_SERVER_ERROR),
@@ -558,7 +543,6 @@ impl Trash {
         }
     }
 
-    /// Shares whose deleted files go to the trash.
     pub fn with_shares(self, shares: Shares) -> Self {
         Self {
             shares: Some(shares),
@@ -579,7 +563,6 @@ impl Trash {
         })
     }
 
-    /// Applies the saved trash setting at start.
     pub async fn apply_saved(&self) {
         self.filesystem.set_trash(self.settings().await.enabled);
         self.mark().await;
@@ -645,7 +628,6 @@ impl Trash {
         .await;
     }
 
-    /// Records the time of an Explorer deletion that went to the trash.
     pub async fn deleted(&self, path: &str) {
         if !self.filesystem.trash_enabled() {
             return;
@@ -684,7 +666,7 @@ impl Trash {
         .unwrap_or_default()
     }
 
-    /// Removes items older than the configured days. Returns how many files were removed.
+    /// Returns how many files were removed.
     pub async fn expire(&self, now: u64) -> usize {
         let days = u64::from(self.settings().await.days);
         let filesystem = self.filesystem.clone();
@@ -735,7 +717,6 @@ impl Trash {
         }
     }
 
-    /// Expires the trash once a day while the application runs.
     pub async fn run(self) {
         tokio::time::sleep(FIRST_EXPIRY).await;
         loop {

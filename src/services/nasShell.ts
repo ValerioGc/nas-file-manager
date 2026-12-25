@@ -1,7 +1,6 @@
 import { createNasShell, type NotificationTone, type PickerFile } from '@valeriogc/nas-base-app';
 import { messageOf } from '@/utils/errors';
 
-/** Single bridge to the launcher, including its context. */
 export const shell = createNasShell();
 
 /** Returns false when no launcher is available to show the notification. */
@@ -56,22 +55,22 @@ function openIn(app: string, path: string): boolean {
   }
 }
 
-/** Opens an image in its application. Returns false when the launcher cannot be asked to. */
+/** False when the launcher cannot be asked to. */
 export function openImage(path: string): boolean {
   return openIn(IMAGE_VIEWER, path);
 }
 
-/** Opens a text in its application. Returns false when the launcher cannot be asked to. */
+/** False when the launcher cannot be asked to. */
 export function openText(path: string): boolean {
   return openIn(TEXT_EDITOR, path);
 }
 
-/** Plays an audio file in its application. Returns false when the launcher cannot be asked to. */
+/** False when the launcher cannot be asked to. */
 export function openAudio(path: string): boolean {
   return openIn(MUSIC_LIBRARY, path);
 }
 
-/** Opens a PDF in its application. Returns false when the launcher cannot be asked to. */
+/** False when the launcher cannot be asked to. */
 export function openPdf(path: string): boolean {
   return openIn(DOCS_READER, path);
 }

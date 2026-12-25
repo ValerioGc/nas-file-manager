@@ -5,7 +5,6 @@ export interface FileEntry {
   path: string;
   kind: FileKind;
   hidden?: boolean;
-  /** A folder kept in sync with a computer. */
   synced?: boolean;
   size: number | null;
   modified: number | string | null;
@@ -33,7 +32,6 @@ export interface RenameRequest {
   path: string;
 }
 
-/** What the backend answers when an archive cannot be listed. */
 export type ArchiveFailure =
   | 'archive_password_required'
   | 'archive_password_wrong'

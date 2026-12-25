@@ -45,8 +45,8 @@ useFocusTrap(isOpen, () => dialog.value);
 
 <style scoped lang="scss">
 
-// Resets the native <dialog> placement so the backdrop can centre it.
-// `:where` keeps this reset below the content classes of the callers.
+// Resets the placement of the native <dialog>, so the backdrop can centre it. `:where` keeps this
+// below the classes of the callers.
 :where(.base_modal) {
   position: static;
   margin: 0;

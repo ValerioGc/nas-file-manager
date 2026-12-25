@@ -51,8 +51,7 @@ pub struct FileEntry {
     pub path: String,
     pub kind: FileKind,
     pub hidden: bool,
-    /// A folder kept in sync with a computer. Syncthing puts its marker there and takes it away
-    /// with the sync.
+    /// Kept in sync with a computer. Syncthing puts its marker there and removes it with the sync.
     pub synced: bool,
     pub size: Option<u64>,
     pub modified: Option<u64>,
@@ -109,8 +108,7 @@ impl PreviewSize {
     }
 }
 
-/// Previews on disk, shared by every filesystem clone, with their limit and their usage, counted
-/// once and then kept up to date.
+/// Shared by every filesystem clone. The usage is counted once and then kept up to date.
 #[derive(Debug)]
 struct PreviewCache {
     limit: AtomicU64,
@@ -171,8 +169,7 @@ pub struct Filesystem {
     mounts: Arc<MountWatch>,
 }
 
-/// Last result of the mount check, kept by `watch_mounts` while it follows the kernel. Until it
-/// runs, every request reads the mounts itself.
+/// Last result of `watch_mounts`. Until it runs, every request reads the mounts itself.
 #[derive(Debug, Default)]
 struct MountWatch {
     active: AtomicBool,
@@ -299,8 +296,7 @@ impl Filesystem {
         Ok(())
     }
 
-    /// Whether the volumes are still mounted, as `watch_mounts` last saw it. `None` while it is not
-    /// running, and the caller then reads the mounts itself.
+    /// As `watch_mounts` last saw them, `None` while it is not running.
     pub fn mounts_connected(&self) -> Option<bool> {
         self.mounts
             .active
@@ -308,9 +304,8 @@ impl Filesystem {
             .then(|| self.mounts.connected.load(Ordering::Acquire))
     }
 
-    /// Follows the mounts until the app stops. The kernel wakes it on every mount and unmount, and
-    /// it reads them again at once, so a disconnected volume is refused without waiting. Without
-    /// the kernel events it returns, and every request keeps reading the mounts itself.
+    /// Reads the mounts again at every mount and unmount the kernel reports, so a disconnected
+    /// volume is refused without waiting. Returns when the kernel gives no events.
     #[cfg(target_os = "linux")]
     pub async fn watch_mounts(self) {
         use tokio::io::{unix::AsyncFd, Interest};
@@ -420,8 +415,8 @@ impl Filesystem {
         self.search_with(query, &HashMap::new())
     }
 
-    /// Folders covered by the search index, by id and machine path. These are the NAS disks except
-    /// network shares, which report no changes, or the root in development.
+    /// Folders of the search index, by id and machine path. Network shares are left out because
+    /// they report no changes.
     pub fn search_roots(&self) -> Vec<(String, PathBuf)> {
         if self.volumes.is_empty() && !self.nas_mode {
             return vec![(String::new(), self.root.clone())];
@@ -433,7 +428,6 @@ impl Filesystem {
             .collect()
     }
 
-    /// Machine folder holding a UI path, where a local change shows up.
     pub fn folder_of(&self, path: impl AsRef<Path>) -> Option<PathBuf> {
         self.resolve_requested_path(path)
             .ok()?
@@ -441,8 +435,8 @@ impl Filesystem {
             .map(Path::to_path_buf)
     }
 
-    /// Search that uses the index results for roots with a complete index, keyed by path. Those are
-    /// reread from disk for their current size and time, and the other roots are walked.
+    /// The roots with a complete index use its results, keyed by path and read again from disk. The
+    /// others are walked.
     pub fn search_with(
         &self,
         query: &str,
@@ -586,8 +580,7 @@ impl Filesystem {
         self.entry_from_path(destination)
     }
 
-    /// A folder to share on the network, with the machine path used in the Samba configuration and
-    /// its entry. The root itself cannot be shared.
+    /// Machine path and entry of a folder to share. The root itself cannot be shared.
     pub fn shared_folder(&self, path: impl AsRef<Path>) -> io::Result<(PathBuf, FileEntry)> {
         let path = self.resolve_existing(path)?;
         if !path.is_dir() {
@@ -625,8 +618,8 @@ impl Filesystem {
         self.entry_from_path(path)
     }
 
-    /// Destination of an upload, checked like `write_file`, and the hidden partial file next to it
-    /// on the same disk, so finishing is a link or a rename.
+    /// The partial file is beside the destination on the same disk, so finishing is a link or a
+    /// rename.
     pub fn upload_paths(&self, path: impl AsRef<Path>) -> io::Result<(PathBuf, PathBuf)> {
         let destination = self.resolve_new(path)?;
         let partial = Self::partial_beside(&destination)?;
@@ -647,8 +640,8 @@ impl Filesystem {
         )))
     }
 
-    /// Moves a finished upload into place without replacing a file that appeared meanwhile. The
-    /// link fails on it, and a disk without links checks before renaming.
+    /// Never replaces a file that appeared meanwhile. The link fails on it, and a disk without
+    /// links checks before renaming.
     pub fn finish_upload(&self, partial: &Path, destination: &Path) -> io::Result<FileEntry> {
         let taken = || {
             let _ = fs::remove_file(partial);
@@ -703,8 +696,8 @@ impl Filesystem {
         }
     }
 
-    /// Preview of an image at the requested size, built once and then served from the cache. Every
-    /// other file, and an image that cannot be decoded, has none.
+    /// Built once and then served from the cache. `None` for other files and for images that cannot
+    /// be decoded.
     pub fn preview(&self, path: impl AsRef<Path>, size: PreviewSize) -> io::Result<Preview> {
         let source = self.resolve_existing(path)?;
         if let Some(preview) = self.find_preview(&source, size)? {
@@ -768,7 +761,6 @@ impl Filesystem {
         self.previews.limit.load(Ordering::Relaxed)
     }
 
-    /// Disk space used by previews.
     pub fn preview_cache_usage(&self) -> io::Result<u64> {
         let mut used = self.lock_previews();
         if let Some(bytes) = *used {
@@ -779,7 +771,6 @@ impl Filesystem {
         Ok(bytes)
     }
 
-    /// Number of previews on disk.
     pub fn preview_cache_items(&self) -> io::Result<usize> {
         Ok(self.preview_files()?.len())
     }
@@ -792,7 +783,7 @@ impl Filesystem {
         Ok(())
     }
 
-    /// Removes every preview. They are rebuilt on demand.
+    /// They are rebuilt on demand.
     pub fn clear_preview_cache(&self) -> io::Result<()> {
         let mut used = self.lock_previews();
         match fs::remove_dir_all(self.preview_cache_directory()) {
@@ -804,8 +795,8 @@ impl Filesystem {
         Ok(())
     }
 
-    /// Removes the saved previews of the images under `paths`, so none is left of a file that
-    /// is about to be encrypted. Folders are walked without following links.
+    /// Leaves no preview of a file about to be encrypted. Folders are walked without following
+    /// links.
     pub(crate) fn forget_previews(&self, paths: &[PathBuf]) {
         let mut pending = paths.to_vec();
         let mut removed = false;
@@ -844,7 +835,6 @@ impl Filesystem {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    /// Previews on disk with their last read time, size and path.
     fn preview_files(&self) -> io::Result<Vec<(SystemTime, u64, PathBuf)>> {
         let directory = match fs::read_dir(self.preview_cache_directory()) {
             Ok(directory) => directory,
@@ -863,8 +853,7 @@ impl Filesystem {
             .collect())
     }
 
-    /// Entry of a folder that was already resolved inside the roots. Only a link can lead outside
-    /// it, so only a link is resolved and checked again.
+    /// Only a link can lead outside the roots, so only a link is resolved and checked again.
     fn entry_from_dir_entry(&self, entry: &fs::DirEntry) -> io::Result<FileEntry> {
         if is_internal(&entry.file_name()) {
             return Err(io::Error::new(ErrorKind::NotFound, "internal cache entry"));
@@ -897,8 +886,8 @@ impl Filesystem {
         Ok(())
     }
 
-    /// Adds one entry to the results when its name matches, then descends into it when it is a
-    /// folder. The internal cache is never searched.
+    /// Adds the entry when its name matches, then descends into it. The internal cache is never
+    /// searched.
     fn search_entry(
         &self,
         entry: &fs::DirEntry,
@@ -979,8 +968,8 @@ impl Filesystem {
         Ok(candidate)
     }
 
-    /// Path on disk of a path shown by the page, with its folder resolved and its last name kept
-    /// as it is, the way the encryption engine reads it. A volume itself is refused.
+    /// The folder is resolved and the last name kept as it is, as the encryption engine reads it. A
+    /// volume itself is refused.
     pub(crate) fn disk_path(&self, path: impl AsRef<Path>) -> io::Result<PathBuf> {
         let candidate = self.resolve_requested_path(path)?;
         let (Some(parent), Some(name)) = (candidate.parent(), candidate.file_name()) else {
@@ -1110,9 +1099,8 @@ impl Filesystem {
             .collect()
     }
 
-    /// Cache path of a preview, without its extension. The name hashes the cache format, the path
-    /// inside the roots, the file size and time, its kind and the requested size. A changed file
-    /// gets a new name and the old preview is evicted when the cache is full.
+    /// Cache path of a preview, without extension. The name hashes path, size, time and kind, so a
+    /// changed file gets a new one and the old is evicted when the cache is full.
     fn preview_base(&self, path: &Path, kind: &FileKind, size: PreviewSize) -> io::Result<PathBuf> {
         let metadata = fs::metadata(path)?;
         let modified = metadata
@@ -1140,8 +1128,7 @@ impl Filesystem {
 
     fn store_preview(&self, path: PathBuf, bytes: Vec<u8>, extension: &str) -> io::Result<Preview> {
         fs::create_dir_all(self.preview_cache_directory())?;
-        // Written to a temporary file and renamed, so a concurrent read never sees a partial
-        // preview.
+        // Renamed at the end, so a concurrent read never sees a partial preview.
         let partial = path.with_extension("partial");
         fs::write(&partial, &bytes)?;
         fs::rename(&partial, &path)?;
@@ -1162,8 +1149,8 @@ impl Filesystem {
         })
     }
 
-    /// Beyond the limit the least recently read previews are evicted down to nine tenths of it, so
-    /// the next ones fit without pruning again at once.
+    /// Evicts the least recently read previews down to nine tenths of the limit, so the next ones
+    /// fit without pruning again.
     fn prune_preview_cache(&self) -> io::Result<()> {
         let mut used = self.lock_previews();
         let mut files = self.preview_files()?;
@@ -1226,7 +1213,6 @@ pub(crate) fn is_internal(name: &OsStr) -> bool {
         .any(|internal| name == OsStr::new(internal))
 }
 
-/// Lowercase extension of a path, empty without one.
 pub(crate) fn extension_of(path: &Path) -> String {
     path.extension()
         .and_then(OsStr::to_str)
@@ -1297,8 +1283,8 @@ fn is_hidden(path: &Path, metadata: &fs::Metadata) -> bool {
     }
 }
 
-/// FNV-1a 64-bit hash of the parts. Unlike the standard hasher it is stable across builds, so a
-/// compiler update does not invalidate the previews.
+/// FNV-1a 64-bit. Unlike the standard hasher it is stable across builds, so an update does not
+/// invalidate the previews.
 fn fnv1a(parts: &[&[u8]]) -> u64 {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     for part in parts {
@@ -1315,8 +1301,8 @@ fn is_svg(path: &Path) -> bool {
         .is_some_and(|extension| extension.eq_ignore_ascii_case("svg"))
 }
 
-/// Image scaled down to fit the size and rotated by its EXIF orientation. Encoded as JPEG, or PNG
-/// when part of it is transparent.
+/// Scaled to fit and rotated by its EXIF orientation. PNG when part of it is transparent, JPEG
+/// otherwise.
 fn image_thumbnail(path: &Path, size: PreviewSize) -> io::Result<(Vec<u8>, &'static str)> {
     let failed = |error: image::ImageError| io::Error::other(error.to_string());
     let mut decoder = ImageReader::open(path)?
@@ -1548,8 +1534,8 @@ pub(crate) fn file_kind(path: &Path, is_directory: bool) -> FileKind {
     }
 }
 
-/// Moves across filesystems by copying and then removing the original. A failed copy leaves the
-/// original in place and removes what it wrote.
+/// Copies and then removes the original. A failed copy leaves the original and removes what it
+/// wrote.
 pub(crate) fn move_across_devices(source: &Path, destination: &Path) -> io::Result<()> {
     let copied = if source.is_dir() {
         copy_directory(source, destination)

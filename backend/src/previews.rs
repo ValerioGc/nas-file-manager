@@ -1,6 +1,5 @@
-//! Preview cache settings, covering its usage, its limit and how to empty it. The limit is stored
-//! in the app database and passed to the filesystem, which evicts the least recently read previews
-//! when the cache exceeds it.
+//! Settings of the preview cache. The limit is stored in the app database and applied by the
+//! filesystem, which evicts the least recently read previews.
 
 use crate::filesystem::Filesystem;
 use axum::{
@@ -46,7 +45,6 @@ impl Previews {
         Self { pool, filesystem }
     }
 
-    /// Loads the saved limit at start, or the default.
     pub async fn apply_saved_limit(&self) {
         let saved =
             sqlx::query_scalar::<_, i64>("SELECT limit_bytes FROM preview_cache WHERE id = 1")
@@ -69,7 +67,7 @@ impl Previews {
             .with_state(self)
     }
 
-    /// Space used by previews and their limit. None when the cache cannot be measured.
+    /// `None` when the cache cannot be measured.
     async fn usage(&self) -> Option<Usage> {
         let filesystem = self.filesystem.clone();
         let used_bytes = tokio::task::spawn_blocking(move || filesystem.preview_cache_usage())
@@ -93,7 +91,7 @@ async fn usage(State(previews): State<Previews>) -> Response {
     }
 }
 
-/// Saves the limit and removes the thumbnails over it at once.
+/// Previews over the new limit are removed at once.
 async fn limit(State(previews): State<Previews>, Json(request): Json<Limit>) -> Response {
     if !(MIN_LIMIT..=MAX_LIMIT).contains(&request.limit_bytes) {
         return refused(

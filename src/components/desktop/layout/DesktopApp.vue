@@ -87,7 +87,6 @@ async function runOperation(operation: () => Promise<string | null>) {
   }
 }
 
-/** Title of the favorites, shared or trash list. */
 function navigationName(navigation: DesktopNavigation) {
   if (navigation === 'trash' || navigation === 'cloud') {
     return t.value[navigation];
@@ -175,7 +174,7 @@ const {
 
 const { progress: cloudProgress, resume: resumeCloudRestore } = useCloud();
 
-/** Shows how a restore from a cloud disk ended, then asks the password of its encrypted copies. */
+/** Asks for the password of the encrypted copies too. */
 async function cloudRestored(message: string, encrypted: string[]) {
   notice.value = message;
   await loadFolderTree();
@@ -424,7 +423,7 @@ function requestMove(files: FileEntry[]) {
   requestTransfer('move', files);
 }
 
-/** Deletions ask for confirmation unless disabled in the settings. Overwrites always ask. */
+/** Overwrites always ask, deletions unless disabled in the settings. */
 function confirmDeletion(request: ConfirmationRequest) {
   return preferences.value.confirmBeforeDelete
     ? requestConfirmation(request)

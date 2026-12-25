@@ -1,9 +1,6 @@
-//! Client for the launcher socket `NAS_LAUNCHER_SOCKET`. The launcher identifies this app by its
-//! cgroup and lets it write only as itself. Explorer uses it to publish its network shares to Samba
-//! (`crate::shares`), and the search index (`crate::search`) uses it to keep the app running,
-//! report its first build as a NAS operation, read the inotify limit and warn when it is near. The
-//! encryption of files (`crate::cipher`) reaches the engine of the NAS through it, and the browser
-//! of the cloud disks (`crate::cloud`) their files.
+//! Client for the launcher socket `NAS_LAUNCHER_SOCKET`, used for the network shares, the
+//! background index, the encryption engine and the cloud disks. The launcher identifies this app by
+//! its cgroup.
 
 use serde_json::{json, Value};
 use std::{path::PathBuf, time::Duration};
@@ -25,14 +22,12 @@ pub struct Launcher {
     socket: Option<PathBuf>,
 }
 
-/// Status and body of a launcher response.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Answer {
     pub status: u16,
     pub body: String,
 }
 
-/// Status, content type and raw body of a launcher response.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Reply {
     pub status: u16,
@@ -75,8 +70,7 @@ impl Launcher {
         })
     }
 
-    /// Request whose answer is kept as bytes, for content that is not text, with its own time
-    /// limit.
+    /// The answer is kept as bytes and has its own time limit.
     pub async fn fetch(
         &self,
         method: &str,
@@ -111,9 +105,9 @@ impl Launcher {
             .map_err(|_| "the launcher did not answer in time".to_owned())?
     }
 
-    /// Writes the body of an answer to `file` as it comes, so it never sits in memory. `received`
-    /// hears the size of each part and stops the download by answering false. Gives the answer when
-    /// the launcher refuses, and the size of the body otherwise.
+    /// Writes the body to `file` as it comes. `received` hears the size of each part and stops the
+    /// download by answering false. Returns the answer when the launcher refuses, the size of the
+    /// body otherwise.
     pub async fn download(
         &self,
         path: &str,
@@ -170,7 +164,7 @@ impl Launcher {
         }
     }
 
-    /// Fire and forget request that is only logged. Does nothing without the socket.
+    /// Failures are only logged.
     async fn send(&self, method: &str, path: &str, body: &Value) {
         if self.socket.is_none() {
             return;
@@ -182,7 +176,6 @@ impl Launcher {
         }
     }
 
-    /// Tells the launcher whether this app has background work.
     pub async fn background(&self, needed: bool) {
         self.send(
             "PUT",
@@ -204,14 +197,12 @@ impl Launcher {
         self.send("POST", "/api/tasks", &task).await;
     }
 
-    /// Reports the progress of an operation, or closes it with `state`.
     pub async fn update_task(&self, id: &str, update: &Value) {
         self.send("PATCH", &format!("/api/tasks/{id}"), update)
             .await;
     }
 
-    /// Launcher notification under the name of this app. `key` and `params` let the launcher
-    /// translate it.
+    /// `key` and `params` let the launcher translate the text.
     pub async fn notify(&self, title: &str, message: &str, key: &str, params: &Value) {
         let notification = json!({
             "title": title,
@@ -235,7 +226,6 @@ impl Launcher {
     }
 }
 
-/// Status and body of a response, chunked or not.
 pub fn parse(raw: &[u8]) -> Result<Answer, String> {
     let reply = reply(raw)?;
     Ok(Answer {
@@ -244,7 +234,6 @@ pub fn parse(raw: &[u8]) -> Result<Answer, String> {
     })
 }
 
-/// Status, content type and body of a response, chunked or not.
 pub fn reply(raw: &[u8]) -> Result<Reply, String> {
     let end = raw
         .windows(4)

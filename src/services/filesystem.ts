@@ -9,7 +9,6 @@ const MAX_VIDEO_PREVIEWS = 60;
 const videoPreviewCache = new Map<string, PreviewResource>();
 const pendingVideoPreviews = new Map<string, Promise<PreviewResource>>();
 
-/** Converts a backend entry to a UI path rooted at `/`. */
 export function toUiEntry(entry: FileEntry): FileEntry {
   return { ...entry, path: toUiPath(entry.path) };
 }
@@ -98,8 +97,8 @@ export async function uploadFile(path: string, file: File): Promise<FileEntry> {
 }
 
 /**
- * Download URL the browser streams to disk, so the file size is not limited. A video played from it
- * reads only the parts it shows.
+ * The browser streams it to disk, so the size is not limited. A video reads only the parts it
+ * shows.
  */
 export function downloadUrl(path: string) {
   return appApiUrl(`api/downloads?path=${encodeURIComponent(toBackendPath(path))}`);

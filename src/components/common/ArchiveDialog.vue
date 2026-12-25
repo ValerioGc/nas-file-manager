@@ -112,7 +112,6 @@ function submit() {
   }
 }
 
-/** An archive being read stays open until it answers. */
 function close() {
   if (!isLoading.value) {
     emit('close');

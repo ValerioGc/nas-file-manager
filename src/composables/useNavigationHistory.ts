@@ -4,8 +4,8 @@ import type { DesktopNavigation, Visit } from '@/types/navigation';
 const VISITS_KEPT = 50;
 
 /**
- * History of the back button. Every change of list or folder is a visit, except the one made by
- * going back. `open` shows a visit again.
+ * Every change of list or folder is a visit, except the one made by going back. `open` shows a
+ * visit again.
  */
 export function useNavigationHistory(
   navigation: Ref<DesktopNavigation>,

@@ -40,8 +40,8 @@ const { items: trashItems } = useTrash();
 const { disks: cloudDisks } = useCloud();
 let usageTimer: ReturnType<typeof setInterval> | undefined;
 
-// The trash size is measured on the disks, so a hidden page stops asking. Focus brings it up to
-// date on return.
+// The size is measured on the disks, so a hidden page stops asking. Focus brings it up to date on
+// return.
 function followTrashUsage() {
   clearInterval(usageTimer);
   usageTimer = undefined;

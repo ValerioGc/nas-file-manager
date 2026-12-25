@@ -21,7 +21,6 @@ const { disks, restore, reasonOf, start } = useCloud();
 
 const diskId = ref(disks.value[0]?.id ?? '');
 const disk = computed(() => disks.value.find((item) => item.id === diskId.value));
-/** Folders opened below the one of the disk. */
 const opened = ref<CloudFolder[]>([]);
 const entries = ref<CloudEntry[]>([]);
 const next = ref<string | null>(null);
@@ -54,7 +53,7 @@ const dates = computed(
   () => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }),
 );
 
-/** Reads the open folder, or the rest of it. Only the latest request may change the list. */
+/** Only the latest request may change the list. */
 async function load(more = false) {
   const current = ++latest;
   if (!more) {

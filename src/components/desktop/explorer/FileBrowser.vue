@@ -96,7 +96,6 @@ function reportDone(message: string) {
 }
 const selectedPaths = computed(() => new Set(props.selectedFiles.map((file) => file.path)));
 
-/** Empty state for the current location. */
 const emptyState = computed(() => {
   const texts = t.value;
   if (search.value) {
@@ -130,8 +129,7 @@ const driveLabels = computed<Record<VolumeKind, string>>(() => ({
   external: t.value.externalDrive,
   network: t.value.networkDrive,
 }));
-// The NAS root groups its volumes into data disks, removable drives and network shares.
-// Empty groups are hidden.
+// Data disks, removable drives and network shares, without the empty groups.
 const driveGroups = computed(() => {
   const kindOf = (file: FileEntry) =>
     volumes.value.find((volume) => volume.id === file.path.split('/').find(Boolean))?.kind ??
@@ -351,7 +349,6 @@ function clearSelection() {
   emit('select-files', []);
 }
 
-/** Adds a folder shortcut to the launcher desktop. */
 async function addDesktopShortcut(folder: FileEntry) {
   const result = await requestFolderShortcut(folder.path, folder.name);
   if (result.success) {
@@ -617,8 +614,8 @@ async function handleContextAction(action: ContextAction) {
     display: none;
   }
 
-  // In the list only the rows scroll, so they never pass behind the column names. The launcher
-  // shows through the page, and no background of the header would match it.
+  // Only the rows scroll, so they never pass behind the column names. The launcher shows through
+  // the page, and no background would match it.
   &:has(> .file_list) {
     display: flex;
     flex-direction: column;

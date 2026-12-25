@@ -1,7 +1,5 @@
-//! App documents such as settings and favorites, stored in a database of their own in the systemd
-//! state directory, never in the launcher one. Every browser that opens the app reads and writes
-//! the same documents. Keep this file identical in every app that stores documents. Each app lists
-//! the documents it accepts.
+//! App documents such as settings and favorites, shared by every browser and stored in a database
+//! of the app. Keep this file identical in every app that has it.
 
 use axum::{
     body::Bytes,
@@ -23,7 +21,7 @@ use std::{
 };
 
 static MIGRATOR: Migrator = sqlx::migrate!("./migrations");
-/// Maximum document size. Documents hold a few settings or a favorites list.
+/// Room for a few settings or a list of favorites.
 pub const MAX_BYTES: usize = 256 * 1024;
 
 pub type Failure = Box<dyn std::error::Error + Send + Sync>;
@@ -34,8 +32,8 @@ struct Documents {
     names: &'static [&'static str],
 }
 
-/// `NAS_DB_PATH` when set, otherwise `file` in the first state directory of the unit, or next to
-/// the sources in a development build.
+/// `NAS_DB_PATH`, then `file` in the first state directory of the unit, then next to the sources in
+/// a development build.
 pub fn database_path(
     configured: Option<OsString>,
     state_directory: Option<OsString>,
@@ -59,7 +57,6 @@ pub fn database_path(
     Err("Set NAS_DB_PATH or run under systemd with STATE_DIRECTORY.".to_owned())
 }
 
-/// Opens the database, creating it and its table when missing.
 pub async fn open(path: &FsPath) -> Result<SqlitePool, Failure> {
     if let Some(directory) = path
         .parent()
@@ -80,7 +77,7 @@ pub async fn open(path: &FsPath) -> Result<SqlitePool, Failure> {
     Ok(pool)
 }
 
-/// `GET` and `PUT /api/documents/{name}`, for the documents named in `names` only.
+/// Serves only the documents named in `names`.
 pub fn router<S>(pool: SqlitePool, names: &'static [&'static str]) -> Router<S>
 where
     S: Clone + Send + Sync + 'static,
@@ -94,7 +91,6 @@ fn refused(status: StatusCode, message: &str) -> Response {
     (status, Json(json!({ "error": message }))).into_response()
 }
 
-/// The saved document, or `null` when it was never saved.
 async fn read(State(documents): State<Documents>, Path(name): Path<String>) -> Response {
     if !documents.names.contains(&name.as_str()) {
         return refused(StatusCode::NOT_FOUND, "no such document");
@@ -113,7 +109,6 @@ async fn read(State(documents): State<Documents>, Path(name): Path<String>) -> R
     }
 }
 
-/// Replaces the document with the JSON object or array sent.
 async fn write(
     State(documents): State<Documents>,
     Path(name): Path<String>,

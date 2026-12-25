@@ -1,14 +1,9 @@
-//! Search index of every file and folder on the NAS disks, stored in the app database so a name
-//! fragment is found instantly instead of walking the disks with a limit. Network shares are
-//! excluded because they report no changes. They are walked as before, like any disk whose index is
-//! still incomplete.
+//! Search index of the files on the NAS disks, kept in the app database. Network shares report no
+//! changes, so they are walked at every search, like a disk whose index is not complete.
 //!
-//! The first build reads every folder and shows up as a NAS operation. Afterwards each folder gets
-//! its own inotify watch (`notify`) and a change rereads that folder. At start the folders whose
-//! time changed since the last read are reread, to catch changes made while the app was stopped.
-//! The app tells the launcher it runs in background, so it starts with the NAS and keeps running
-//! with its window closed.
-//!
+//! The first build reads every folder and is shown as a NAS operation. Then an inotify watch on
+//! each folder rereads what changes, and at start the folders whose time changed are read again.
+//! The app stays in background to keep the index current.
 use crate::filesystem::{is_internal, Filesystem};
 use crate::launcher::Launcher;
 use notify::{
@@ -38,9 +33,8 @@ const SETTLE: Duration = Duration::from_secs(1);
 #[cfg(test)]
 const SETTLE: Duration = Duration::from_millis(100);
 const POLL: Duration = Duration::from_secs(10 * 60);
-/// Maximum pending changes. Beyond this every disk is rescanned instead.
+/// Beyond this every disk is rescanned instead.
 const QUEUE: usize = 8192;
-/// Maximum results per disk, matching the walking search.
 const RESULTS: i64 = 2_000;
 /// Names written per statement.
 const BATCH: usize = 400;
@@ -48,7 +42,7 @@ const BATCH: usize = 400;
 const CHUNK: usize = 200;
 const TASK: &str = "nas-file-manager-search-index";
 /// Folder times come from a coarse kernel clock, so a change right after a read can keep the same
-/// time. A folder this recent is stored without a time and read again next time.
+/// time. A folder this recent is read again next time.
 const RECENT_NS: i64 = 2_000_000_000;
 /// Time stored for a folder too recent to be trusted.
 const UNTRUSTED: i64 = 0;
@@ -61,7 +55,6 @@ type Known = BTreeMap<PathBuf, i64>;
 pub enum Change {
     Folder(PathBuf),
     Everything,
-    /// Empties the index and rebuilds it.
     Reset,
 }
 
@@ -75,8 +68,7 @@ pub struct SearchIndex {
     overflowed: Arc<AtomicBool>,
 }
 
-/// A folder read from disk with its time, its names (folders flagged) and the subfolders it no
-/// longer holds, which leave the index with their whole subtree.
+/// `removed` subfolders leave the index with their whole subtree.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Listing {
     pub folder: PathBuf,
@@ -92,12 +84,10 @@ pub fn modified_ns(metadata: &fs::Metadata) -> i64 {
         .saturating_add(metadata.mtime_nsec())
 }
 
-/// Reads what changed under `starts` and passes each folder to `found` after the new subfolders it
-/// contains, so a known folder always has its subfolders known even if the work stops. A forced
-/// start is read even when its time is unchanged. `deep` also checks the time of every known folder
-/// under the starts, otherwise only the starts and new folders are read. Symbolic links are never
-/// followed. A folder changed in the last two seconds keeps no time (`UNTRUSTED`) and is read again
-/// next time.
+/// Reads what changed under `starts` and passes each folder to `found` after its new subfolders, so
+/// a known folder always has its subfolders known even if the work stops. A forced start is read
+/// even when its time is unchanged, and `deep` also checks every known folder under the starts.
+/// Links are never followed.
 pub fn scan(
     starts: &[(PathBuf, bool)],
     mut known: Known,
@@ -221,7 +211,6 @@ fn read_listing(folder: &Path, forced: bool, known: &mut Known, recent: i64) -> 
 struct Watches {
     watcher: Option<notify::RecommendedWatcher>,
     watched: HashSet<PathBuf>,
-    /// Folders without a watch, beyond the limit or refused.
     polled: BTreeSet<PathBuf>,
     /// Set when a watch failed for the limit. No other watch is tried until the next round.
     full: bool,
@@ -230,7 +219,7 @@ struct Watches {
 }
 
 impl Watches {
-    /// Watches the known folders and forgets the removed ones. Returns the folders watched now.
+    /// Returns the folders watched now.
     fn follow(&mut self, known: &Known) -> Vec<PathBuf> {
         let mut added = Vec::new();
         let Some(watcher) = self.watcher.as_mut() else {
@@ -291,8 +280,7 @@ pub enum Warning {
     Over,
 }
 
-/// Warning to send now, for watches at 80% of the limit or folders beyond it. Exceeding the limit
-/// is reported alone.
+/// Watches at 80% of the limit or folders beyond it, which are reported alone.
 pub fn warnings(
     watched: usize,
     over: usize,
@@ -363,7 +351,6 @@ impl ChangeBatch {
     }
 }
 
-/// A disk covered by the index.
 struct Root {
     id: String,
     path: PathBuf,
@@ -384,12 +371,11 @@ impl SearchIndex {
         (index, receiver)
     }
 
-    /// Empties the index and rebuilds it at once. Searches walk the disks meanwhile.
+    /// Searches walk the disks meanwhile.
     pub async fn reset(&self) {
         let _ = self.changes.send(Change::Reset).await;
     }
 
-    /// Database space used by the index and the number of names it holds.
     pub async fn usage(&self) -> Result<(u64, u64), sqlx::Error> {
         let bytes: i64 = sqlx::query_scalar(
             "SELECT COALESCE(SUM(pgsize), 0) FROM dbstat \
@@ -406,7 +392,7 @@ impl SearchIndex {
         ))
     }
 
-    /// A change made by Explorer at a UI path. Its folder is read again immediately.
+    /// A change made by Explorer, whose folder is read again at once.
     pub fn touched(&self, path: &str) {
         if let Some(folder) = self.filesystem.folder_of(path) {
             self.send(Change::Folder(folder));
@@ -419,8 +405,7 @@ impl SearchIndex {
         }
     }
 
-    /// Index results for a search, keyed by the path of each disk with a complete index. Other
-    /// disks are walked.
+    /// Keyed by the path of each disk with a complete index. The others are walked.
     pub async fn found(&self, query: &str) -> HashMap<PathBuf, Vec<PathBuf>> {
         let folded = query.trim().to_lowercase();
         let mut found = HashMap::new();
@@ -502,7 +487,7 @@ impl SearchIndex {
         }
     }
 
-    /// Installs the watcher. A full queue requests a complete rescan.
+    /// A full queue asks for a complete rescan.
     fn watch(&self) -> Watches {
         let mut watches = Watches::default();
         let sender = self.changes.clone();
@@ -532,7 +517,6 @@ impl SearchIndex {
         }
     }
 
-    /// Applies a batch to each disk, reading only affected folders unless a rescan is needed.
     async fn update_roots(&self, roots: &mut [Root], batch: &ChangeBatch, launcher: &Launcher) {
         for root in roots {
             if batch.everything {
@@ -636,8 +620,7 @@ impl SearchIndex {
         transaction.commit().await
     }
 
-    /// Updates a disk where it changed. A disk without a complete index is rebuilt as a NAS
-    /// operation, and its search walks it until then.
+    /// A disk without a complete index is rebuilt as a NAS operation.
     async fn reconcile(&self, root: &mut Root, launcher: &Launcher) {
         // An unplugged disk leaves an empty mount point, and reading it would empty the index.
         if self.filesystem.verify_nas_mounts().is_err() || !root.path.is_dir() {
@@ -684,8 +667,8 @@ impl SearchIndex {
             .await;
     }
 
-    /// Reads the changed folders and writes them as they come. Returns false when the database
-    /// fails, so the disk is marked incomplete and rebuilt next round.
+    /// Returns false when the database fails, so the disk is marked incomplete and rebuilt next
+    /// round.
     async fn update(&self, root: &mut Root, starts: Vec<(PathBuf, bool)>, deep: bool) -> bool {
         let (sender, mut listings) = mpsc::channel::<Listing>(CHUNK);
         let known = std::mem::take(&mut root.known);
@@ -723,7 +706,6 @@ impl SearchIndex {
         whole
     }
 
-    /// Writes the folders read, adding new names and removing lost ones with their subtree.
     async fn write(&self, volume: &str, listings: &[Listing]) -> Result<(), sqlx::Error> {
         let mut transaction = self.pool.begin().await?;
         for listing in listings {
@@ -801,9 +783,9 @@ impl SearchIndex {
         }
     }
 
-    /// Watches the known folders of every disk, including those without a watch when `retry` is
-    /// set. A folder may change between its read and its watch, so each newly watched folder is
-    /// reread if its time differs, until no new folder appears.
+    /// Watches the known folders, including those left without a watch when `retry` is set. A
+    /// folder may change between its read and its watch, so each one newly watched is read again if
+    /// its time differs.
     async fn follow(&self, mut watches: Watches, roots: &mut [Root], retry: bool) -> Watches {
         let mut retry = retry;
         loop {
@@ -835,9 +817,7 @@ impl SearchIndex {
         }
     }
 
-    /// Runs every ten minutes. Folders without a watch are reread where their time changed and get
-    /// a watch if there is room. Without any watch every disk is reread, and a disk with an
-    /// incomplete index is rebuilt.
+    /// Every ten minutes, reads the folders without a watch and rebuilds the incomplete indexes.
     async fn poll(&self, roots: &mut [Root], watches: Watches, launcher: &Launcher) -> Watches {
         if self.filesystem.verify_nas_mounts().is_err() {
             return watches;

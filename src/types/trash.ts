@@ -1,6 +1,5 @@
 import type { FileKind } from '@/types/files';
 
-/** Trash toggle and retention period in days. */
 export interface TrashSettings {
   enabled: boolean;
   days: number;

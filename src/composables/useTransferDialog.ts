@@ -3,7 +3,6 @@ import type { TransferDialogActions } from '@/types/dialogs';
 import type { FileEntry } from '@/types/files';
 import type { TransferAction } from '@/types/transfers';
 
-/** Copy and move dialog, shared by every layout. */
 export function useTransferDialog(actions: TransferDialogActions) {
   const action = ref<TransferAction>('move');
   const files = ref<FileEntry[]>([]);

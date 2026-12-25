@@ -23,7 +23,6 @@ const disks = ref<CloudDisk[]>([]);
 const restore = ref<CloudRestore | null>(null);
 let following = false;
 
-/** The disks of the navigation, none while the launcher cannot tell or the feature is off. */
 export async function loadCloudDisks() {
   try {
     const found = await listCloudDisks();
@@ -33,13 +32,12 @@ export async function loadCloudDisks() {
   }
 }
 
-/** Tells how a restore ended, with the paths left to decrypt. */
+/** Receives the outcome and the paths left to decrypt. */
 type Ended = (message: string, encrypted: string[]) => void;
 
 export function useCloud() {
   const { t } = useI18n();
 
-  /** The text of a code, the general one for a code without a text. */
   function reasonOf(code: string): string {
     return t.value[REASONS.get(code) ?? 'cloudUnavailable'];
   }
@@ -100,7 +98,7 @@ export function useCloud() {
     }
   }
 
-  /** Goes on showing a restore found under way. Silent when there is none. */
+  /** For a restore already under way when the page opens. */
   async function resume(ended: Ended) {
     try {
       if ((await readCloudRestore()).running) {

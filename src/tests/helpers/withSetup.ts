@@ -1,10 +1,7 @@
 import { defineComponent, h, type VNode } from 'vue';
 import { mount } from '@vue/test-utils';
 
-/**
- * Mounts a component that runs `setup`, so composables with lifecycle hooks run as in the app.
- * `render` draws the component from what `setup` returned.
- */
+/** Mounts a component around `setup`, so lifecycle hooks run as in the app. */
 export function withSetup<T>(
   setup: () => T,
   render: (state: T) => VNode = () => h('div'),

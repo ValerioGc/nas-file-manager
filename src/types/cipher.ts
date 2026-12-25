@@ -1,4 +1,3 @@
-/** Who can open an encrypted file. */
 export type CipherLock =
   | { kind: 'default' }
   | { kind: 'rule'; id: string }
@@ -13,7 +12,6 @@ export interface CipherInspection {
   error?: string;
 }
 
-/** What the launcher tells of the encryption engine. */
 export interface CipherStatus {
   installed: boolean;
   running: boolean;
@@ -25,7 +23,6 @@ export interface CipherFailure {
   error: string;
 }
 
-/** Progress and outcome of an operation of the engine. */
 export interface CipherReport {
   id: number;
   action: 'seal' | 'open';
@@ -53,7 +50,6 @@ export interface CipherPreviewRequest {
   remember: boolean;
 }
 
-/** A question of the password dialog. */
 export interface CipherPrompt {
   mode: 'seal' | 'open';
   files: string[];
@@ -63,14 +59,12 @@ export interface CipherPrompt {
   retry: boolean;
 }
 
-/** The answer of the password dialog. */
 export interface CipherSecret {
   useDefault: boolean;
   password: string;
   remember: boolean;
 }
 
-/** The content of an encrypted file opened in memory. */
 export interface CipherContent {
   name: string;
   blob: Blob;

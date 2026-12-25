@@ -7,7 +7,6 @@ import type { VolumeInfo } from '@/types/storage';
 
 export interface DesktopExplorerContext {
   breadcrumbs: ComputedRef<Breadcrumb[]>;
-  /** Folders of the NAS, for the dialogs that ask for one. */
   folderNodes: Ref<FolderNode[]>;
   canGoBack: ComputedRef<boolean>;
   canGoUp: ComputedRef<boolean>;

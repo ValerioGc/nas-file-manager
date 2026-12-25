@@ -1,5 +1,5 @@
-//! The content of one small file, read and replaced as a whole. Text Editor works on it. A tag tells
-//! the version read, so a file changed meanwhile is never replaced by mistake.
+//! The content of one small file, read and replaced as a whole for Text Editor. A tag tells the
+//! version read, so a file changed meanwhile is never replaced by mistake.
 
 use std::{
     fs::{self, Metadata},
@@ -95,8 +95,7 @@ fn content(filesystem: &Filesystem, path: &str) -> Result<(String, Vec<u8>), Ref
     Ok((tag_of(&metadata), fs::read(path)?))
 }
 
-/// Replaces the content in one step, through a partial file beside it. `expected` is the tag of the
-/// version read, or `*` for any.
+/// Replaces the content in one step. `expected` is the tag of the version read, or `*` for any.
 fn write(
     filesystem: &Filesystem,
     path: &str,

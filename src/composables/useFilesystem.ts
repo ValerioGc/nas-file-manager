@@ -14,7 +14,6 @@ export function useFilesystem(initialPath = '') {
   let activeSearch: Promise<void> | null = null;
   let latest = 0;
 
-  /** Loads a folder. Only the latest load or search may change the list. */
   async function load(path = '') {
     const current = ++latest;
     isLoading.value = true;

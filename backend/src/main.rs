@@ -33,8 +33,7 @@ async fn prevent_stale_page(
 /// An environment variable, as read by `main` or passed by a test.
 type Setting<'a> = &'a dyn Fn(&str) -> Option<String>;
 
-/// A storage setting, the name set by the launcher grant on the NAS first, then the development and
-/// test one. Empty counts as missing.
+/// The name granted by the launcher first, then the development one. Empty counts as missing.
 fn storage_setting(setting: Setting, granted: &str, local: &str) -> Option<String> {
     [granted, local]
         .into_iter()
@@ -61,7 +60,6 @@ fn configured_filesystem(
     Ok(Filesystem::new_nas(root, volumes(&content)?)?.require_nas_mounts()?)
 }
 
-/// Volumes from the launcher registry, as tab separated id, name, path and kind.
 fn volumes(content: &str) -> Result<Vec<NasVolume>, Box<dyn Error>> {
     let mut volumes = Vec::new();
     for line in content.lines() {
@@ -86,8 +84,7 @@ fn volumes(content: &str) -> Result<Vec<NasVolume>, Box<dyn Error>> {
 }
 
 #[cfg(unix)]
-/// Socket to serve on, from `--listen` or the launcher configuration, or `None` with `--tcp` for
-/// standalone development.
+/// From `--listen` or the launcher configuration, `None` with `--tcp` for development.
 fn listen_socket(
     arguments: &[String],
     configured: Option<String>,

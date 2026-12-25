@@ -1,8 +1,6 @@
-/** A cloud disk connected to the NAS. */
 export interface CloudDisk {
   id: string;
   name: string;
-  /** False once the account no longer lets the NAS in. */
   connected: boolean;
 }
 
@@ -21,7 +19,6 @@ export interface CloudListing {
   next: string | null;
 }
 
-/** A folder of the path shown, without `id` for the one of the disk. */
 export interface CloudFolder {
   id: string | null;
   name: string;

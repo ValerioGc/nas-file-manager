@@ -14,7 +14,6 @@ export interface Preferences {
   showHiddenFiles: boolean;
 }
 
-/** The preferences and the theme as they are saved. */
 export interface StoredSettings {
   preferences: Preferences;
   themeMode: ThemeMode;
