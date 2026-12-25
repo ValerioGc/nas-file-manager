@@ -292,6 +292,56 @@ test('groups the volumes of the NAS by kind, on the home page and in the tree', 
   await expect(page.getByRole('combobox', { name: 'Sort files' })).toHaveCount(0);
 });
 
+test('restores what is chosen on a cloud disk to a folder of the NAS', async ({ page }) => {
+  let asked: unknown;
+  let polls = 0;
+  const done = { running: false, stopped: false, total: 4, done: 4, restored: 1, failed: 0 };
+  const entry = (id: string, name: string, folder: boolean) => ({
+    id,
+    name,
+    folder,
+    size: folder ? 0 : 2048,
+    modified: Date.UTC(2026, 9, 10),
+  });
+  await page.route('**/api/cloud', (route) =>
+    route.fulfill({ json: [{ id: 'c-1', name: 'Drive', connected: true }] }),
+  );
+  await page.route('**/api/cloud/c-1/files?*', (route) => {
+    const inside = route.request().url().includes('folder=p');
+    const files = inside
+      ? [entry('a', 'photo.jpg.gpg', false)]
+      : [entry('p', 'Photos', true), entry('k', 'nas-backup-key.asc', false)];
+    return route.fulfill({ json: { files, next: null } });
+  });
+  await page.route('**/api/cloud/c-1/restore', (route) => {
+    asked = route.request().postDataJSON();
+    return route.fulfill({ status: 202 });
+  });
+  await page.route('**/api/cloud/restore', (route) => {
+    polls += 1;
+    const running = polls === 2;
+    return route.fulfill({
+      json: { ...done, running, done: running ? 1 : 4, failures: [], error: null },
+    });
+  });
+  await page.goto('/');
+  await page.getByTestId('nav_cloud').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cloud disks');
+  await expect(page.getByTestId('cloud_restore')).toBeDisabled();
+  await page.getByRole('button', { name: 'Photos', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'photo.jpg.gpg' }).check();
+  await page.getByTestId('cloud_restore').click();
+  const dialog = page.getByRole('dialog', { name: 'Restore' });
+  await expect(dialog.getByTestId('move_confirm')).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Documents', exact: true }).click();
+  await dialog.getByTestId('move_confirm').click();
+
+  await expect(page.getByTestId('cloud_stop')).toBeVisible();
+  await expect(page.locator('.transfer_progress')).toContainText('25%');
+  await expect(page.locator('.toast')).toHaveText('Files restored (1).');
+  expect(asked).toEqual({ folder: 'p', ids: ['a'], destination: 'Documents' });
+});
+
 test('keeps a favorite on the backend, for every browser that opens the Explorer', async ({
   page,
   browser,

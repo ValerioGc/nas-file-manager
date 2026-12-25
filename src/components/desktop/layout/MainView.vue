@@ -2,6 +2,7 @@
 
 import DesktopHeader from '@/components/desktop/header/DesktopHeader.vue';
 import ExplorerView from '@/components/desktop/explorer/ExplorerView.vue';
+import CloudView from '@/components/desktop/cloud/CloudView.vue';
 import TrashView from '@/components/desktop/trash/TrashView.vue';
 import { useDesktopExplorerContext } from '@/composables/useDesktopExplorerContext';
 
@@ -13,6 +14,7 @@ const { activeNavigation, refreshFolders } = useDesktopExplorerContext();
   <section class="workspace">
     <DesktopHeader />
     <TrashView v-if="activeNavigation === 'trash'" @restored="refreshFolders" />
+    <CloudView v-else-if="activeNavigation === 'cloud'" />
     <ExplorerView v-else />
   </section>
 </template>

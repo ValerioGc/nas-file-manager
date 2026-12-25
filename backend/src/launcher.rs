@@ -2,17 +2,23 @@
 //! cgroup and lets it write only as itself. Explorer uses it to publish its network shares to Samba
 //! (`crate::shares`), and the search index (`crate::search`) uses it to keep the app running,
 //! report its first build as a NAS operation, read the inotify limit and warn when it is near. The
-//! encryption of files (`crate::cipher`) reaches the engine of the NAS through it.
+//! encryption of files (`crate::cipher`) reaches the engine of the NAS through it, and the browser
+//! of the cloud disks (`crate::cloud`) their files.
 
 use serde_json::{json, Value};
 use std::{path::PathBuf, time::Duration};
 use tokio::{
+    fs::File,
     io::{AsyncReadExt, AsyncWriteExt},
     net::UnixStream,
 };
 
 const ID: &str = "nas-file-manager";
 const TIMEOUT: Duration = Duration::from_secs(10);
+/// Longest refusal read from a download, headers included.
+const MAX_REFUSAL: usize = 64 * 1024;
+/// Longest silence of a download, beyond the time the launcher itself waits for its service.
+const STALLED: Duration = Duration::from_secs(150);
 
 #[derive(Debug, Clone, Default)]
 pub struct Launcher {
@@ -32,6 +38,15 @@ pub struct Reply {
     pub status: u16,
     pub kind: Option<String>,
     pub body: Vec<u8>,
+}
+
+/// Why a download did not end.
+#[derive(Debug)]
+pub enum Interrupted {
+    Stopped,
+    Disk(std::io::Error),
+    Launcher(String),
+    Refused(Reply),
 }
 
 impl Launcher {
@@ -94,6 +109,65 @@ impl Launcher {
         tokio::time::timeout(timeout, exchange)
             .await
             .map_err(|_| "the launcher did not answer in time".to_owned())?
+    }
+
+    /// Writes the body of an answer to `file` as it comes, so it never sits in memory. `received`
+    /// hears the size of each part and stops the download by answering false. Gives the answer when
+    /// the launcher refuses, and the size of the body otherwise.
+    pub async fn download(
+        &self,
+        path: &str,
+        file: &mut File,
+        received: impl Fn(usize) -> bool,
+    ) -> Result<u64, Interrupted> {
+        let lost = |reason: std::io::Error| Interrupted::Launcher(reason.to_string());
+        let socket = self
+            .socket
+            .as_ref()
+            .ok_or_else(|| Interrupted::Launcher("no launcher socket".to_owned()))?;
+        let mut stream = UnixStream::connect(socket).await.map_err(lost)?;
+        // HTTP/1.0 has no chunks, so what follows the headers is the content alone.
+        let request = format!("GET {path} HTTP/1.0\r\nHost: nas\r\n\r\n");
+        stream.write_all(request.as_bytes()).await.map_err(lost)?;
+
+        let mut head = Vec::new();
+        let mut buffer = vec![0; 64 * 1024];
+        let mut size = 0;
+        let mut writing = false;
+        loop {
+            let read = tokio::time::timeout(STALLED, stream.read(&mut buffer))
+                .await
+                .map_err(|_| Interrupted::Launcher("the download stalled".to_owned()))?
+                .map_err(lost)?;
+            let mut part = &buffer[..read];
+            if !writing {
+                head.extend_from_slice(part);
+                let start = head.windows(4).position(|window| window == b"\r\n\r\n");
+                let ok = head.split(|byte| *byte == b' ').nth(1) == Some(b"200");
+                match start {
+                    Some(start) if ok => {
+                        writing = true;
+                        part = &head[start + 4..];
+                    }
+                    _ if read == 0 || head.len() > MAX_REFUSAL => {
+                        return Err(
+                            reply(&head).map_or_else(Interrupted::Launcher, Interrupted::Refused)
+                        );
+                    }
+                    _ => continue,
+                }
+            }
+            if !part.is_empty() {
+                file.write_all(part).await.map_err(Interrupted::Disk)?;
+                size += part.len() as u64;
+                if !received(part.len()) {
+                    return Err(Interrupted::Stopped);
+                }
+            }
+            if read == 0 {
+                return Ok(size);
+            }
+        }
     }
 
     /// Fire and forget request that is only logged. Does nothing without the socket.

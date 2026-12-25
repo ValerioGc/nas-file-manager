@@ -53,11 +53,11 @@ impl From<io::Error> for Refused {
     }
 }
 
-fn bad(reason: &str) -> Refused {
+pub(crate) fn bad(reason: &str) -> Refused {
     Refused(StatusCode::BAD_REQUEST, reason.to_owned())
 }
 
-fn unavailable(reason: String) -> Refused {
+pub(crate) fn unavailable(reason: String) -> Refused {
     Refused(StatusCode::SERVICE_UNAVAILABLE, reason)
 }
 
@@ -112,7 +112,6 @@ fn secret(value: Option<&String>) -> Result<(), Refused> {
     }
 }
 
-/// The body of an operation for the engine, with the paths on disk.
 fn too_large() -> Refused {
     Refused(
         StatusCode::PAYLOAD_TOO_LARGE,
@@ -129,6 +128,7 @@ fn selection(paths: &[String]) -> Result<(), Refused> {
     }
 }
 
+/// The body of an operation for the engine, with the paths on disk.
 pub fn job_body(request: &JobRequest, paths: &[PathBuf]) -> Result<Value, Refused> {
     selection(&request.paths)?;
     secret(request.password.as_ref())?;
@@ -178,9 +178,8 @@ pub fn batches(paths: &[String]) -> Vec<&[String]> {
     groups
 }
 
-/// The answer of the launcher passed on to the page as it came, JSON when it names no type.
 /// The reason of an answer that is not a success, the `error` of its body when it has one.
-fn refusal(reply: &Reply) -> Refused {
+pub(crate) fn refusal(reply: &Reply) -> Refused {
     let status = StatusCode::from_u16(reply.status).unwrap_or(StatusCode::BAD_GATEWAY);
     let reason = serde_json::from_slice::<Value>(&reply.body)
         .ok()
@@ -189,7 +188,8 @@ fn refusal(reply: &Reply) -> Refused {
     Refused(status, reason)
 }
 
-fn passed_on(reply: Reply) -> Response {
+/// The answer of the launcher passed on to the page as it came, JSON when it names no type.
+pub(crate) fn passed_on(reply: Reply) -> Response {
     let status = StatusCode::from_u16(reply.status).unwrap_or(StatusCode::BAD_GATEWAY);
     let kind = reply.kind.unwrap_or_else(|| "application/json".to_owned());
     (status, [(CONTENT_TYPE, kind)], reply.body).into_response()

@@ -92,6 +92,12 @@
   font-size: 12px;
   font-weight: 700;
 
+  &:disabled {
+    opacity: 0.55;
+    box-shadow: none;
+    cursor: default;
+  }
+
   &.primary {
     color: var(--on-accent);
     background: var(--accent);

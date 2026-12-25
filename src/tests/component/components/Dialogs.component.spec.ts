@@ -24,6 +24,7 @@ it('closes a modal only on the backdrop or Escape, and renders slots', async () 
   expect(wrapper.find('dialog').exists()).toBe(false);
   await wrapper.setProps({ open: true });
   expect(wrapper.text()).toContain('Heading');
+  expect(wrapper.get('dialog').attributes('aria-label')).toBe('Dialog');
   await wrapper.get('button').trigger('click');
   expect(wrapper.emitted('close')).toBeUndefined();
   await wrapper.get('dialog').trigger('keydown', { key: 'Escape' });
@@ -116,7 +117,7 @@ it('filters nested move destinations and confirms the selected folder', async ()
     },
   ];
   const wrapper = mount(MoveDialog, {
-    props: { open: false, files: [file], folderNodes: nodes, currentPath: '/docs' },
+    props: { open: false, count: 1, folderNodes: nodes, currentPath: '/docs' },
   });
   await wrapper.setProps({ open: true });
   await wrapper.get('input').setValue('pictures');

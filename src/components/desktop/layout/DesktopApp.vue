@@ -12,6 +12,7 @@ import TransferProgress from '@/components/common/TransferProgress.vue';
 import MainView from '@/components/desktop/layout/MainView.vue';
 import AsideMenu from '@/components/desktop/navigation/AsideMenu.vue';
 import SettingsModal from '@/components/desktop/settings/SettingsModal.vue';
+import { loadCloudDisks, useCloud } from '@/composables/useCloud';
 import { inspectEntries, loadCipherStatus, useCipherActions } from '@/composables/useCipher';
 import { provideDesktopExplorerContext } from '@/composables/useDesktopExplorerContext';
 import { useFileClipboard } from '@/composables/useFileClipboard';
@@ -88,8 +89,8 @@ async function runOperation(operation: () => Promise<string | null>) {
 
 /** Title of the favorites, shared or trash list. */
 function navigationName(navigation: DesktopNavigation) {
-  if (navigation === 'trash') {
-    return t.value.trash;
+  if (navigation === 'trash' || navigation === 'cloud') {
+    return t.value[navigation];
   }
   return navigation === 'shared' ? t.value.shared : t.value.favorites;
 }
@@ -171,6 +172,15 @@ const {
     await refreshStorage();
   },
 });
+
+const { progress: cloudProgress, resume: resumeCloudRestore } = useCloud();
+
+/** Shows how a restore from a cloud disk ended, with the folders it made. */
+async function cloudRestored(message: string) {
+  notice.value = message;
+  await loadFolderTree();
+  await refreshStorage();
+}
 
 const { clipboard, clearClipboard, copyFiles, cutFiles } = useFileClipboard();
 const { query: search, results: searchResults } = useFileSearch(entries);
@@ -270,6 +280,8 @@ const {
 
 provideDesktopExplorerContext({
   breadcrumbs,
+  folderNodes,
+  cloudRestored,
   canGoBack,
   canGoUp,
   canMutateCurrentPath,
@@ -509,6 +521,8 @@ onMounted(() => {
   window.addEventListener('keydown', closeTopmostLayer);
   void loadFolderTree();
   void loadTrashSettings();
+  void loadCloudDisks();
+  void resumeCloudRestore(cloudRestored);
   void loadCipherStatus().then(() => inspectEntries(entries.value));
 });
 
@@ -546,7 +560,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeTopmostLayer));
 
     <p v-if="filesystemError" role="alert" class="toast">{{ filesystemError }}</p>
     <p v-if="notice" class="toast" @click="notice = ''">{{ notice }}</p>
-    <TransferProgress :transfer="transfer ?? cipherProgress" />
+    <TransferProgress :transfer="transfer ?? cipherProgress ?? cloudProgress" />
 
     <SettingsModal :open="isSettingsOpen" @close="isSettingsOpen = false" />
 
@@ -563,7 +577,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeTopmostLayer));
     <MoveDialog
       :open="isMoveDialogOpen"
       :action="transferAction"
-      :files="moveDialogFiles"
+      :count="moveDialogFiles.length"
       :folder-nodes="folderNodes"
       :current-path="selectedFolderPath"
       :is-submitting="isMoveDialogSubmitting"

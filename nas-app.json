@@ -42,6 +42,7 @@
     "paths": ["/srv/storage"],
     "packages": ["samba"],
     "shares": true,
-    "cipher": true
+    "cipher": true,
+    "cloud": "read"
   }
 }

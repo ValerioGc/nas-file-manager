@@ -1,11 +1,14 @@
 import type { ComputedRef, Ref } from 'vue';
 import type { FileAction } from '@/types/actions';
 import type { FileEntry, FileSort } from '@/types/files';
+import type { FolderNode } from '@/types/folders';
 import type { Breadcrumb, DesktopNavigation } from '@/types/navigation';
 import type { VolumeInfo } from '@/types/storage';
 
 export interface DesktopExplorerContext {
   breadcrumbs: ComputedRef<Breadcrumb[]>;
+  /** Folders of the NAS, for the dialogs that ask for one. */
+  folderNodes: Ref<FolderNode[]>;
   canGoBack: ComputedRef<boolean>;
   canGoUp: ComputedRef<boolean>;
   canMutateCurrentPath: ComputedRef<boolean>;
@@ -43,6 +46,8 @@ export interface DesktopExplorerContext {
   openSidebar: () => void;
   pasteClipboard: () => void | Promise<void>;
   moveFilesToDestination: (files: FileEntry[], destination: string) => void | Promise<void>;
+  /** Shows how a restore from a cloud disk ended, with the folders it made. */
+  cloudRestored: (message: string) => void | Promise<void>;
   requestMove: (files: FileEntry[]) => void;
   upload: (files: FileList) => void | Promise<void>;
 }

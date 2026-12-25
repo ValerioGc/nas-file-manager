@@ -301,23 +301,8 @@ onMounted(load);
 }
 
 .trash_banner {
-  display: flex;
+  @extend %info_banner;
   flex: 1;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  padding: 10px 14px;
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
-  color: var(--text);
-  font-size: 13px;
-
-  .icon_asset {
-    flex: none;
-    width: 20px;
-    height: 20px;
-  }
 }
 
 .trash_empty {

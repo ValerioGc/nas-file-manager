@@ -8,7 +8,7 @@ only what is specific to nas-file-manager, which builds and releases on its own.
 ## Identity
 
 - id `nas-file-manager`, category `storage`, system application
-- permissions `paths` ["/srv/storage"], `packages` ["samba"], `shares` true, `cipher` true
+- permissions `paths` ["/srv/storage"], `packages` ["samba"], `shares` true, `cipher` true, `cloud` "read"
 - provides `search` at `/api/launcher/search`, `file-picker` at `/`, `cache` at `/internal/cache`, `trash` at `/internal/trash`
 
 ## Specific to this application
@@ -18,6 +18,8 @@ nas-file-manager is a web application only. Its NAS backend reads `NAS_STORAGE_R
 nas-file-manager also declares `permissions.shares: true` and `permissions.packages: ["samba"]`: the launcher installs Samba with it, keeps it off while nothing is shared, and takes the list of the shared folders on its socket (`GET`/`PUT /api/apps/self/shares`), as described in its own `APPS.md`.
 
 nas-file-manager also declares `permissions.cipher: true`, which opens the encryption routes of the launcher socket. The backend (`backend/src/cipher.rs`) reads the state of the engine (`GET /api/cipher`), inspects files in groups that stay under the 32 KiB body limit (`POST /api/cipher/inspect`), starts and follows operations (`POST /api/cipher/jobs`, `GET`/`DELETE /api/cipher/jobs/{id}`) and opens a file in memory (`POST /api/cipher/preview`, at most 100 MB). It sends paths on disk only, resolved inside the authorized volumes, and turns the paths of the reports back into the logical paths of the page. A volume itself cannot be encrypted. Before sealing, the saved previews of the selected images are removed. The launcher follows each operation as a NAS task named after it, which can be stopped.
+
+With `permissions.cloud: "read"` the backend (`backend/src/cloud.rs`) reads the cloud disks through the launcher socket, which keeps their credentials. It passes on the disks (`GET /api/cloud`) and their folders (`GET /api/cloud/{disk}/files`), and downloads the files of a restore (`GET /api/cloud/{disk}/files/{file}/content`). The page starts one with `POST /api/cloud/{disk}/restore` (`{ folder, ids, destination }`), follows it with `GET /api/cloud/restore` and stops it with `DELETE`. The launcher shows it among the operations of the NAS.
 
 nas-file-manager alone may request a folder shortcut:
 

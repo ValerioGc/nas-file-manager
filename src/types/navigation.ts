@@ -1,4 +1,4 @@
-export type DesktopNavigation = 'all-files' | 'favorites' | 'shared' | 'trash';
+export type DesktopNavigation = 'all-files' | 'favorites' | 'shared' | 'cloud' | 'trash';
 
 export interface Breadcrumb {
   label: string;

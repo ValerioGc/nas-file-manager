@@ -1,17 +1,20 @@
 <script setup lang="ts">
 
-import { computed, ref } from 'vue';
+import { computed, ref, useAttrs } from 'vue';
 import { useFocusTrap } from '@/composables/useFocusTrap';
 
 const props = withDefaults(
   defineProps<{
-    // eslint-disable-next-line vue/prop-name-casing
-    'aria-label': string;
     contentClass?: string;
     open: boolean;
   }>(),
   { contentClass: '' },
 );
+
+// An attribute and not a prop, since Vue stores the name of a prop in camel case.
+defineOptions({ inheritAttrs: false });
+const attrs = useAttrs();
+const ariaLabel = computed(() => String(attrs['aria-label'] ?? ''));
 
 const emit = defineEmits<{ close: [] }>();
 const dialog = ref<HTMLElement | null>(null);
@@ -29,7 +32,7 @@ useFocusTrap(isOpen, () => dialog.value);
       class="base_modal"
       :class="contentClass"
       aria-modal="true"
-      :aria-label="props['aria-label']"
+      :aria-label="ariaLabel"
       tabindex="-1"
       @keydown.esc.stop="emit('close')"
     >

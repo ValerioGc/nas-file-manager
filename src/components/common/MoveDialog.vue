@@ -5,13 +5,13 @@ import closeIcon from '@/assets/icons/close.svg?url';
 import BaseModal from '@/components/common/BaseModal.vue';
 import FolderTree from '@/components/common/FolderTree.vue';
 import { useI18n } from '@/i18n';
-import type { FileEntry } from '@/types/files';
 import type { FolderNode } from '@/types/folders';
 
 const props = defineProps<{
   open: boolean;
-  action?: 'copy' | 'move';
-  files: FileEntry[];
+  action?: 'copy' | 'move' | 'restore';
+  /** How many elements are waiting for a folder. */
+  count: number;
   folderNodes: FolderNode[];
   currentPath: string;
   isSubmitting?: boolean;
@@ -23,9 +23,16 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const label = computed(() => (props.action === 'copy' ? t.value.copy : t.value.move));
 const search = ref('');
 const selectedPath = ref('/');
+const label = computed(() => {
+  if (props.action === 'restore') {
+    return t.value.cloudRestore;
+  }
+  return props.action === 'copy' ? t.value.copy : t.value.move;
+});
+/** What comes from a cloud disk needs a folder of a disk of the NAS. */
+const needsFolder = computed(() => props.action === 'restore' && selectedPath.value === '/');
 
 const filteredNodes = computed(() => {
   const query = search.value.trim().toLocaleLowerCase();
@@ -74,7 +81,7 @@ function confirmMove() {
     <div class="move_dialog_heading">
       <div>
         <h2>{{ label }}</h2>
-        <p>{{ t.selectedItems.replace('{count}', String(files.length)) }}</p>
+        <p>{{ t.selectedItems.replace('{count}', String(count)) }}</p>
       </div>
       <button
         class="icon_button move_dialog_close"
@@ -111,7 +118,13 @@ function confirmMove() {
       <button class="button secondary" type="button" @click="emit('close')">
         {{ t.close }}
       </button>
-      <button class="button primary" type="button" :disabled="isSubmitting" @click="confirmMove">
+      <button
+        class="button primary"
+        type="button"
+        :disabled="isSubmitting || needsFolder"
+        data-testid="move_confirm"
+        @click="confirmMove"
+      >
         {{ label }}
       </button>
     </div>

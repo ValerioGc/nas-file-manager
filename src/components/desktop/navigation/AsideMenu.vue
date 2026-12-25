@@ -2,11 +2,13 @@
 
 import { computed, onMounted, onBeforeUnmount, toRefs } from 'vue';
 import { refreshTrashUsage, useTrash } from '@/composables/useTrash';
+import cloudIcon from '@/assets/icons/cloud.svg?url';
 import deleteIcon from '@/assets/icons/delete.svg?url';
 import gridIcon from '@/assets/icons/grid.svg?url';
 import shareIcon from '@/assets/icons/share.svg?url';
 import starIcon from '@/assets/icons/star.svg?url';
 import FolderTree from '@/components/common/FolderTree.vue';
+import { useCloud } from '@/composables/useCloud';
 import { useDesktopExplorerContext } from '@/composables/useDesktopExplorerContext';
 import { usePreferences } from '@/composables/usePreferences';
 import { useI18n } from '@/i18n';
@@ -35,6 +37,7 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const { preferences } = usePreferences();
 const { items: trashItems } = useTrash();
+const { disks: cloudDisks } = useCloud();
 let usageTimer: ReturnType<typeof setInterval> | undefined;
 
 // The trash size is measured on the disks, so a hidden page stops asking. Focus brings it up to
@@ -83,10 +86,12 @@ const navigationItems = computed<NavigationItem[]>(() => {
     { id: 'all-files', label: t.value.allFiles, icon: gridIcon },
     { id: 'favorites', label: t.value.favorites, icon: starIcon },
     { id: 'shared', label: t.value.shared, icon: shareIcon },
+    { id: 'cloud', label: t.value.cloud, icon: cloudIcon },
     { id: 'trash', label: t.value.trash, icon: deleteIcon },
   ];
   return items
     .filter((item) => item.id !== 'trash' || trashItems.value > 0)
+    .filter((item) => item.id !== 'cloud' || cloudDisks.value.length > 0)
     .map((item) => ({ ...item, active: activeNavigation.value === item.id }));
 });
 

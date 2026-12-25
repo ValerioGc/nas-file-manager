@@ -195,6 +195,11 @@ async fn main() -> Result<(), Box<dyn Error>> {
         filesystem.clone(),
         nas_file_manager::launcher::Launcher::from_env(),
     );
+    let cloud = nas_file_manager::cloud::Cloud::new(
+        filesystem.clone(),
+        nas_file_manager::launcher::Launcher::from_env(),
+        search.clone(),
+    );
     let app = nas_file_manager::router(filesystem)
         .layer(axum::Extension(shares.clone()))
         .layer(axum::Extension(search))
@@ -207,7 +212,8 @@ async fn main() -> Result<(), Box<dyn Error>> {
             &["preferences", "favorites"],
         ))
         .merge(shares.router())
-        .merge(cipher.router());
+        .merge(cipher.router())
+        .merge(cloud.router());
 
     if let Some(socket_path) = listen_socket {
         #[cfg(unix)]

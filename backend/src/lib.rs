@@ -1,5 +1,6 @@
 pub mod caches;
 pub mod cipher;
+pub mod cloud;
 pub mod contents;
 pub mod documents;
 pub mod filesystem;

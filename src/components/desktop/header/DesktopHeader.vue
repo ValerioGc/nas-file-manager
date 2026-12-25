@@ -38,7 +38,7 @@ const { activeNavigation, isMobileSidebar, openSettings, openSidebar, selectedFo
       </button>
     </div>
 
-    <FolderBreadcrumb v-if="activeNavigation !== 'trash'" />
+    <FolderBreadcrumb v-if="!['cloud', 'trash'].includes(activeNavigation)" />
   </header>
 </template>
 
