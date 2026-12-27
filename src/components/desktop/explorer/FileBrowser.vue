@@ -58,6 +58,7 @@ const emit = defineEmits<{
 
 const {
   activeNavigation,
+  canMutateCurrentPath,
   copyToClipboard,
   cutToClipboard,
   decryptFiles,
@@ -309,8 +310,9 @@ function selectFile(file: FileEntry, event: MouseEvent) {
   emit('select-files', nextSelection);
 }
 
+/** Away from the files the only action is to paste. */
 function openEmptyContextMenu(event: MouseEvent) {
-  if (isComputerRoot.value || event.target !== event.currentTarget) {
+  if (!canPaste.value || !canMutateCurrentPath.value || event.target !== event.currentTarget) {
     return;
   }
   contextFile.value = null;

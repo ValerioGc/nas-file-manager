@@ -65,7 +65,7 @@ const selectedFolderName = ref<string>(
     : (initialPath.split('/').findLast(Boolean) ?? nasRootName.value),
 );
 const activeNavigation = ref<DesktopNavigation>('all-files');
-const { folderNodes, volumes, loadFolderTree } = useFolderTree(nasRootName);
+const { folderNodes, volumes, loadFolderTree, readSubfolders } = useFolderTree(nasRootName);
 const notice = ref('');
 
 function reportDone(message: string) {
@@ -283,6 +283,7 @@ const {
 provideDesktopExplorerContext({
   breadcrumbs,
   folderNodes,
+  readSubfolders,
   cloudRestored,
   canGoBack,
   canGoUp,
@@ -550,6 +551,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeTopmostLayer));
         :active-navigation="activeNavigation"
         :selected-folder-path="selectedFolderPath"
         @close="closeSidebar"
+        @expand-folder="readSubfolders"
         @select-folder="selectFolder"
         @select-navigation="selectNavigation"
         @toggle="toggleSidebar"
@@ -585,6 +587,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeTopmostLayer));
       :is-submitting="isMoveDialogSubmitting"
       @close="closeMoveDialog"
       @confirm="submitMove"
+      @expand-folder="readSubfolders"
     />
 
     <ConflictDialog

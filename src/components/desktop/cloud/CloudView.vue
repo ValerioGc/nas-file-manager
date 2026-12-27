@@ -16,7 +16,7 @@ import { fileIconOf } from '@/utils/fileIcons';
 import formatSize from '@/utils/fileUtils';
 
 const { locale, t } = useI18n();
-const { cloudRestored, folderNodes } = useDesktopExplorerContext();
+const { cloudRestored, folderNodes, readSubfolders } = useDesktopExplorerContext();
 const { disks, restore, reasonOf, start } = useCloud();
 
 const diskId = ref(disks.value[0]?.id ?? '');
@@ -239,6 +239,7 @@ onMounted(() => load());
       current-path="/"
       @close="choosing = false"
       @confirm="restoreTo"
+      @expand-folder="readSubfolders"
     >
       <label v-if="mayDecrypt" class="cloud_decrypt">
         <input v-model="decrypting" type="checkbox" data-testid="cloud_decrypt" />
@@ -305,7 +306,7 @@ onMounted(() => load());
 
 .cloud_error {
   margin: 0;
-  color: var(--danger, #b12838);
+  color: var(--danger, var(--nas-error));
 }
 
 .cloud_list {

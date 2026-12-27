@@ -17,35 +17,61 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   select: [node: FolderNode];
+  /** A folder is open and its content has to be read. */
+  expand: [path: string];
   'drop-files': [files: FileEntry[], destination: FolderNode];
 }>();
 
 const expandedPaths = ref(new Set(['/']));
 
+/** The folders above the selected one and itself, with the group of its disk. */
+function selectedTrail(): string[] {
+  const segments = props.selectedPath.split('/').filter(Boolean);
+  const [disk] = segments;
+  const group = props.nodes.find((node) => node.children?.some(({ path }) => path === `/${disk}`));
+  return [
+    ...(group ? [group.path] : []),
+    ...segments.map((_, index) => `/${segments.slice(0, index + 1).join('/')}`),
+  ];
+}
+
+function expand(paths: string[]) {
+  const closed = paths.filter((path) => !expandedPaths.value.has(path));
+  expandedPaths.value = new Set([...expandedPaths.value, ...closed]);
+  for (const path of closed.filter((path) => path !== '/' && path.startsWith('/'))) {
+    emit('expand', path);
+  }
+}
+
 watch(
   [() => props.nodes, () => props.expandAll],
-  ([nodes, expandAll]) => {
-    expandedPaths.value = expandAll ? collectPaths(nodes) : new Set(['/']);
+  ([nodes, expandAll], [, wasExpanded]) => {
+    if (expandAll) {
+      expandedPaths.value = collectPaths(nodes);
+    } else if (wasExpanded) {
+      expandedPaths.value = new Set(['/', ...selectedTrail()]);
+    }
   },
   { immediate: true },
 );
 
-function toggleFolder(path: string) {
-  const next = new Set(expandedPaths.value);
-  if (next.has(path)) {
-    next.delete(path);
-  } else {
-    next.add(path);
-  }
+watch([() => props.selectedPath, () => props.nodes.length], () => expand(selectedTrail()), {
+  immediate: true,
+});
 
-  expandedPaths.value = next;
+function toggleFolder(path: string) {
+  if (expandedPaths.value.has(path)) {
+    expandedPaths.value = new Set([...expandedPaths.value].filter((open) => open !== path));
+  } else {
+    expand([path]);
+  }
 }
 
 function collectPaths(nodes: FolderNode[]) {
   const paths = new Set<string>();
   for (const node of nodes) {
-    paths.add(node.path);
     if (node.children?.length) {
+      paths.add(node.path);
       for (const path of collectPaths(node.children)) {
         paths.add(path);
       }

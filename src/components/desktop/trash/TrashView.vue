@@ -321,7 +321,7 @@ onMounted(load);
 
 .trash_error {
   margin: 0;
-  color: var(--danger, #b12838);
+  color: var(--danger, var(--nas-error));
 }
 
 .trash_disk {

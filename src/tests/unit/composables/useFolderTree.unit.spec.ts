@@ -59,3 +59,46 @@ it('keeps an empty root, leaves out empty groups and empties the tree on errors'
   await loadFolderTree();
   expect(folderNodes.value).toEqual([]);
 });
+
+it('reads the folders in an open folder and keeps them when the tree is read again', async () => {
+  const listings: Record<string, FileEntry[]> = {
+    '/': [folder('/disk', 'Data')],
+    '/disk': [
+      folder('/disk/b10'),
+      folder('/disk/b2'),
+      { ...folder('/disk/a.txt'), kind: 'file' },
+      folder('/disk/.git'),
+    ],
+    '/disk/b2': [folder('/disk/b2/inner')],
+  };
+  service.listDirectory.mockImplementation(async (path = '/') => {
+    const listed = listings[path];
+    if (!listed) {
+      throw new Error('missing');
+    }
+    return listed;
+  });
+  service.listVolumes.mockResolvedValue([{ id: 'disk', name: 'Data', kind: 'device' }]);
+  const { folderNodes, loadFolderTree, readSubfolders } = useFolderTree(ref('Home'));
+  const disk = () => folderNodes.value[0].children![0];
+
+  await loadFolderTree();
+  expect(disk()).toMatchObject({ name: 'Data', unread: true, children: [] });
+
+  await Promise.all([readSubfolders('/disk'), readSubfolders('/disk')]);
+  expect(service.listDirectory).toHaveBeenCalledTimes(2);
+  expect(disk().unread).toBeUndefined();
+  expect(disk().children!.map((node) => [node.name, node.unread])).toEqual([
+    ['b2', true],
+    ['b10', true],
+  ]);
+
+  await readSubfolders('/disk/b2');
+  await loadFolderTree();
+  expect(disk().children![0].children!.map((node) => node.path)).toEqual(['/disk/b2/inner']);
+
+  delete listings['/disk/b2'];
+  listings['/disk'] = [folder('/disk/b10')];
+  await loadFolderTree();
+  expect(disk().children!.map((node) => node.path)).toEqual(['/disk/b10']);
+});

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import type { FolderNode } from '@/types/folders';
 import collapseIcon from '@/assets/icons/chevron-down.svg?url';
 import expandIcon from '@/assets/icons/chevron-right.svg?url';
@@ -25,6 +25,7 @@ const emit = defineEmits<{
 }>();
 
 const isDropTarget = ref(false);
+const expandable = computed(() => Boolean(props.node.children?.length || props.node.unread));
 
 function folderEntry(): FileEntry {
   return {
@@ -40,7 +41,7 @@ function handleItemClick() {
   if (props.node.selectable !== false) {
     emit('select', props.node);
   }
-  if (props.node.children?.length && !props.expandedPaths.has(props.node.path)) {
+  if (expandable.value && !props.expandedPaths.has(props.node.path)) {
     emit('toggle', props.node.path);
   }
 }
@@ -104,7 +105,7 @@ function handleDrop(event: DragEvent) {
       @drop="handleDrop"
     >
       <button
-        v-if="node.children?.length"
+        v-if="expandable"
         class="tree_row_toggle"
         type="button"
         :aria-label="expandedPaths.has(node.path) ? t.collapseFolder : t.expandFolder"

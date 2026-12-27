@@ -10,6 +10,7 @@ import ActionMenu from '@/components/desktop/header/ActionMenu.vue';
 import { desktopExplorerContextKey } from '@/composables/useDesktopExplorerContext';
 import { setDraggedFiles, clearDraggedFiles } from '@/composables/useFileDragAndDrop';
 import { getStorageInfo } from '@/services/filesystem';
+import type { FolderNode } from '@/types/folders';
 import { file } from '../../helpers/fixtures';
 import { desktopContext, dataTransfer } from '../../helpers/desktopContext';
 vi.mock('@/services/filesystem', async (original) => ({
@@ -60,6 +61,38 @@ it('expands and selects nested folders, forwards drops and rejects invalid desti
   });
   await disabled.get('.tree_row').trigger('dragover');
   expect(disabled.get('.tree_row').classes()).not.toContain('drop_target');
+});
+
+it('opens the tree down to the selected folder and asks for what is not read yet', async () => {
+  const tree = (children: FolderNode[] = [], unread = true): FolderNode[] => [
+    { name: 'NAS', path: '/', children: [] },
+    {
+      name: 'USB',
+      path: '@external',
+      selectable: false,
+      children: [{ name: 'Stick', path: '/usb', children, unread }],
+    },
+  ];
+  const wrapper = mount(FolderTree, { props: { nodes: tree(), selectedPath: '/usb' } });
+  const names = () => wrapper.findAll('.tree_item_button').map((item) => item.text());
+  expect(names()).toEqual(['NAS', 'USB', 'Stick']);
+  expect(wrapper.emitted('expand')).toEqual([['/usb']]);
+
+  const photos = { name: 'Photos', path: '/usb/photos', children: [], unread: true };
+  await wrapper.setProps({ nodes: tree([photos], false) });
+  expect(names()).toEqual(['NAS', 'USB', 'Stick', 'Photos']);
+  await wrapper.findAll('.tree_row_toggle').at(-1)!.trigger('click');
+  expect(wrapper.emitted('expand')?.at(-1)).toEqual(['/usb/photos']);
+  expect(wrapper.emitted('select')).toBeUndefined();
+
+  // A folder without folders loses its arrow, and one closed by hand stays closed.
+  await wrapper.setProps({ nodes: tree([{ ...photos, unread: false }], false) });
+  expect(wrapper.findAll('.tree_row_toggle')).toHaveLength(2);
+  await wrapper.findAll('.tree_row_toggle')[1].trigger('click');
+  await wrapper.setProps({ nodes: tree([photos], false) });
+  expect(names()).toEqual(['NAS', 'USB', 'Stick']);
+  await wrapper.setProps({ expandAll: true });
+  expect(names()).toHaveLength(4);
 });
 
 it('toggles the sidebar and forwards navigation, folder and drop actions', async () => {

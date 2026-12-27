@@ -786,3 +786,38 @@ test('opens an encrypted file in memory and encrypts another with the default pa
   await expect(page.getByText('Files encrypted (1)')).toBeVisible();
   expect(jobs).toEqual([{ action: 'seal', paths: ['Media/song.txt'], lock: { kind: 'default' } }]);
 });
+
+test('shows the folders of the open ones in the sidebar, and no empty menu', async ({ page }) => {
+  const folders: Record<string, string[]> = {
+    '': ['Archive', 'Movies'],
+    Archive: ['2025', '2026'],
+    'Archive/2026': ['Summer'],
+  };
+  await page.route('**/api/files?path=*', (route) => {
+    const path = new URL(route.request().url()).searchParams.get('path') ?? '';
+    const entries = (folders[path] ?? []).map((name) => ({
+      name,
+      path: path ? `${path}/${name}` : name,
+      kind: 'folder',
+      size: null,
+      modified: null,
+    }));
+    return route.fulfill({ json: entries });
+  });
+  await page.goto('/');
+  const tree = page.getByTestId('folder_tree');
+  await page.locator('.computer_drive_card', { hasText: 'Archive' }).click();
+  await expect(tree.getByRole('button', { name: '2025', exact: true })).toBeVisible();
+  await page.locator('.file_row', { hasText: '2026' }).dblclick();
+  await expect(tree.getByRole('button', { name: 'Summer', exact: true })).toBeVisible();
+  await expect(tree.getByRole('button', { name: '2025', exact: true })).toBeVisible();
+  await expect(tree.getByRole('button', { name: '2026', exact: true })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+
+  const browser = page.locator('.file_browser');
+  const bounds = (await browser.boundingBox())!;
+  await browser.click({ button: 'right', position: { x: 200, y: bounds.height - 10 } });
+  await expect(page.getByRole('menu')).toHaveCount(0);
+});

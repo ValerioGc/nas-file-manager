@@ -30,6 +30,7 @@ const { folderNodes, isCollapsed, isOpen, selectedFolderPath, activeNavigation }
 const emit = defineEmits<{
   close: [];
   'select-folder': [folder: FolderNode];
+  'expand-folder': [path: string];
   'select-navigation': [navigation: DesktopNavigation];
   toggle: [];
 }>();
@@ -164,6 +165,7 @@ function handleFolderDrop(files: FileEntry[], destination: FolderNode) {
           :nodes="folderNodes"
           :selected-path="selectedFolderPath"
           :enable-drop="true"
+          @expand="emit('expand-folder', $event)"
           @select="emit('select-folder', $event)"
           @drop-files="handleFolderDrop"
         />

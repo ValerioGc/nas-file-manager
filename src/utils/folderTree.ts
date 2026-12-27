@@ -1,7 +1,12 @@
 import type { FileEntry } from '@/types/files';
 import type { FolderNode } from '@/types/folders';
 
-export function buildFolderTree(folders: FileEntry[], rootName = 'Home'): FolderNode[] {
+/** `isRead` tells the folders whose content is already among `folders`. */
+export function buildFolderTree(
+  folders: FileEntry[],
+  rootName = 'Home',
+  isRead: (path: string) => boolean = () => true,
+): FolderNode[] {
   const root: FolderNode = { name: rootName, path: '/', children: [] };
   for (const folder of folders) {
     let children = root.children!;
@@ -12,6 +17,9 @@ export function buildFolderTree(folders: FileEntry[], rootName = 'Home'): Folder
       let node = children.find((child) => child.path === currentPath);
       if (!node) {
         node = { name: segment, path: currentPath, children: [] };
+        if (!isRead(currentPath)) {
+          node.unread = true;
+        }
         children.push(node);
       }
       leaf = node;

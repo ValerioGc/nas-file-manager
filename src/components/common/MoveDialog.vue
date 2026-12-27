@@ -20,6 +20,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   close: [];
   confirm: [destination: string];
+  'expand-folder': [path: string];
 }>();
 
 const { t } = useI18n();
@@ -109,6 +110,7 @@ function confirmMove() {
         :nodes="filteredNodes"
         :selected-path="selectedPath"
         :expand-all="Boolean(search)"
+        @expand="emit('expand-folder', $event)"
         @select="selectFolder"
       />
       <p v-if="filteredNodes.length === 0" class="move_dialog_empty">{{ t.empty }}</p>

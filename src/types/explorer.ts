@@ -8,6 +8,8 @@ import type { VolumeInfo } from '@/types/storage';
 export interface DesktopExplorerContext {
   breadcrumbs: ComputedRef<Breadcrumb[]>;
   folderNodes: Ref<FolderNode[]>;
+  /** Reads the folders in a folder of the tree. */
+  readSubfolders: (path: string) => void | Promise<void>;
   canGoBack: ComputedRef<boolean>;
   canGoUp: ComputedRef<boolean>;
   canMutateCurrentPath: ComputedRef<boolean>;

@@ -6,6 +6,7 @@ import FilePreview from '@/components/common/FilePreview.vue';
 import BaseModal from '@/components/common/BaseModal.vue';
 import ContextMenu from '@/components/common/ContextMenu.vue';
 import { desktopExplorerContextKey } from '@/composables/useDesktopExplorerContext';
+import { useFileClipboard } from '@/composables/useFileClipboard';
 import { useFavorites } from '@/composables/useFavorites';
 import { clearDraggedFiles } from '@/composables/useFileDragAndDrop';
 import {
@@ -141,6 +142,11 @@ it('dispatches context actions including clipboard, favorites and shortcuts', as
   await flushPromises();
   expect(wrapper.findComponent(ContextMenu).exists()).toBe(false);
   await wrapper.get('.file_browser').trigger('contextmenu');
+  expect(wrapper.findComponent(ContextMenu).exists()).toBe(false);
+  useFileClipboard().cutFiles([file]);
+  await wrapper.get('.file_browser').trigger('contextmenu');
+  expect(wrapper.getComponent(ContextMenu).props('canPaste')).toBe(true);
+  useFileClipboard().clearClipboard();
   wrapper.getComponent(ContextMenu).vm.$emit('action', 'delete');
   await flushPromises();
   expect(context.fileActions).toHaveBeenCalledTimes(1);

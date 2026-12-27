@@ -12,6 +12,7 @@ export function desktopContext() {
       { label: 'Docs', path: '/docs' },
     ]),
     folderNodes: ref([]),
+    readSubfolders: vi.fn(),
     cloudRestored: vi.fn(),
     canGoBack: computed(() => true),
     canGoUp: computed(() => !root.value),
