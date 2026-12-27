@@ -2,6 +2,12 @@
 
 All notable changes to nas-file-manager are documented in this file.
 
+## [0.9.9]
+
+### Added
+
+- Update @valeriogc/nas-base-app to version 0.9.7 and enhance folder tree functionality.
+
 ## [0.9.8]
 
 ### Added
