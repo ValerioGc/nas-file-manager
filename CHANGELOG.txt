@@ -2,6 +2,12 @@
 
 All notable changes to nas-file-manager are documented in this file.
 
+## [0.9.10]
+
+### Added
+
+- Update icon colors in SVGs and enhance EmptyPlaceholder component with NasIcon support.
+
 ## [0.9.9]
 
 ### Added
