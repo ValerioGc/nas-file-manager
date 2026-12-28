@@ -208,3 +208,32 @@ it('disables view changes for an empty listing and restores controls when entrie
   await buttons[1].trigger('click');
   expect(context.viewMode.value).toBe('grid');
 });
+
+it('marks a folder of the tree only while the files are shown', async () => {
+  const { context } = desktopContext();
+  const wrapper = mount(AsideMenu, {
+    props: {
+      folderNodes: [{ name: 'NAS', path: '/', children: [{ name: 'Disk', path: '/disk' }] }],
+      isCollapsed: false,
+      isOpen: true,
+      selectedFolderPath: '/',
+      activeNavigation: 'all-files',
+    },
+    global: {
+      provide: { [desktopExplorerContextKey as symbol]: context },
+      stubs: { StorageUsage: true },
+    },
+  });
+  expect(wrapper.findAll('.tree_row.selected')).toHaveLength(1);
+
+  for (const activeNavigation of ['favorites', 'shared', 'cloud', 'trash'] as const) {
+    await wrapper.setProps({ activeNavigation });
+    expect(wrapper.find('.tree_row.selected').exists()).toBe(false);
+    expect(wrapper.find('[aria-current="true"]').exists()).toBe(false);
+    expect(wrapper.findAll('.tree_row')).toHaveLength(2);
+  }
+
+  await wrapper.setProps({ activeNavigation: 'all-files', selectedFolderPath: '/disk' });
+  expect(wrapper.get('.tree_row.selected').text()).toBe('Disk');
+  wrapper.unmount();
+});

@@ -163,7 +163,7 @@ function handleFolderDrop(files: FileEntry[], destination: FolderNode) {
 
         <FolderTree
           :nodes="folderNodes"
-          :selected-path="selectedFolderPath"
+          :selected-path="activeNavigation === 'all-files' ? selectedFolderPath : ''"
           :enable-drop="true"
           @expand="emit('expand-folder', $event)"
           @select="emit('select-folder', $event)"
