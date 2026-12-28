@@ -2,6 +2,12 @@
 
 All notable changes to nas-file-manager are documented in this file.
 
+## [0.9.11]
+
+### Added
+
+- Update selected path logic in FolderTree and add test for folder selection behavior.
+
 ## [0.9.10]
 
 ### Added
