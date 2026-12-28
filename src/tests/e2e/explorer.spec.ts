@@ -279,8 +279,8 @@ test('groups the volumes of the NAS by kind, on the home page and in the tree', 
 
   await expect(page.getByRole('complementary', { name: 'Details' })).toHaveCount(0);
   const icons = await page
-    .locator('.computer_drive_icon img')
-    .evaluateAll((images) => images.map((image) => (image as HTMLImageElement).src));
+    .locator('.computer_drive_icon .app_icon')
+    .evaluateAll((icons) => icons.map((icon) => getComputedStyle(icon).maskImage));
   expect(new Set(icons).size).toBe(3);
   await page
     .locator('.computer_drive_card')

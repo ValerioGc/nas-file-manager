@@ -3,6 +3,7 @@ import type { ArchiveRequest, CopyMoveRequest, FileEntry, RenameRequest } from '
 import type { PreviewCacheUsage, PreviewResource, PreviewSize } from '@/types/previews';
 import type { StorageInfo, VolumeInfo } from '@/types/storage';
 import { toBackendPath, toUiPath } from '@/utils/paths';
+import { reach } from '@/services/reach';
 
 // Video frames are rendered in the browser and only the most recent ones are kept.
 const MAX_VIDEO_PREVIEWS = 60;
@@ -14,7 +15,7 @@ export function toUiEntry(entry: FileEntry): FileEntry {
 }
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(appApiUrl(url), {
+  const response = await reach(appApiUrl(url), {
     ...init,
     headers: { 'Content-Type': 'application/json', ...init?.headers },
   });
@@ -181,7 +182,7 @@ function requestJson<T>(url: string, method: string, body: unknown) {
 }
 
 async function requestUpload<T>(url: string, file: File): Promise<T> {
-  const response = await fetch(appApiUrl(url), { method: 'POST', body: file });
+  const response = await reach(appApiUrl(url), { method: 'POST', body: file });
   if (!response.ok) {
     throw new Error((await response.text()) || `Upload failed: ${response.status}`);
   }

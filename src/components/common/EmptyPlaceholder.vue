@@ -1,9 +1,13 @@
 <script setup lang="ts">
 
+import { NasIcon } from '@valeriogc/nas-base-app';
+
 defineProps<{
   title: string;
   text?: string;
   icon?: string;
+  /** A single-colour icon, drawn in the colour of the theme. */
+  plain?: boolean;
   loading?: boolean;
   testid?: string;
 }>();
@@ -14,7 +18,8 @@ defineProps<{
   <div class="empty_placeholder" :role="loading ? 'status' : undefined" :data-testid="testid">
     <span v-if="loading" class="empty_placeholder_spinner" aria-hidden="true"></span>
     <span v-else-if="icon" class="empty_placeholder_icon" aria-hidden="true">
-      <img :src="icon" alt="" />
+      <NasIcon v-if="plain" :svg="icon" />
+      <img v-else :src="icon" alt="" />
     </span>
     <strong>{{ title }}</strong>
     <p v-if="text">{{ text }}</p>
@@ -54,9 +59,11 @@ defineProps<{
     height: 64px;
     margin-bottom: 6px;
     border-radius: 50%;
+    color: var(--muted);
     background: var(--chosen-bg, var(--nas-hover));
 
-    img {
+    img,
+    .app_icon_mask {
       width: 32px;
       height: 32px;
     }

@@ -1,4 +1,5 @@
 export const en = {
+  nasUnreachable: 'The NAS does not answer. Check that it is on and connected to the network.',
   appName: 'Files',
   thisPc: 'NAS',
   breadcrumbs: 'Current path',

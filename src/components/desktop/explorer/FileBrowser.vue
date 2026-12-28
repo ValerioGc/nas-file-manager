@@ -1,6 +1,7 @@
 <script setup lang="ts">
 
 import { computed, ref } from 'vue';
+import { NasIcon } from '@valeriogc/nas-base-app';
 import moreIcon from '@/assets/icons/more.svg?url';
 import searchIcon from '@/assets/icons/search.svg?url';
 import shareIcon from '@/assets/icons/share.svg?url';
@@ -100,18 +101,23 @@ const selectedPaths = computed(() => new Set(props.selectedFiles.map((file) => f
 const emptyState = computed(() => {
   const texts = t.value;
   if (search.value) {
-    return { icon: searchIcon, title: texts.noResults, text: texts.noResultsHint };
+    return { icon: searchIcon, plain: true, title: texts.noResults, text: texts.noResultsHint };
   }
   if (isComputerRoot.value && nasContextActive.value) {
-    return { icon: storageIcon, title: texts.noDataVolumes, text: '' };
+    return { icon: storageIcon, plain: true, title: texts.noDataVolumes, text: '' };
   }
   if (activeNavigation.value === 'favorites') {
-    return { icon: starIcon, title: texts.noFavorites, text: texts.noFavoritesHint };
+    return { icon: starIcon, plain: true, title: texts.noFavorites, text: texts.noFavoritesHint };
   }
   if (activeNavigation.value === 'shared') {
-    return { icon: shareIcon, title: texts.noShares, text: texts.noSharesHint };
+    return { icon: shareIcon, plain: true, title: texts.noShares, text: texts.noSharesHint };
   }
-  return { icon: folderIcon, title: texts.emptyFolder, text: texts.emptyFolderBrowseHint };
+  return {
+    icon: folderIcon,
+    plain: false,
+    title: texts.emptyFolder,
+    text: texts.emptyFolderBrowseHint,
+  };
 });
 
 const DRIVE_KINDS: VolumeKind[] = ['device', 'external', 'network'];
@@ -434,6 +440,7 @@ async function handleContextAction(action: ContextAction) {
       v-else-if="files.length === 0"
       class="file_browser_empty"
       :icon="emptyState.icon"
+      :plain="emptyState.plain"
       :title="emptyState.title"
       :text="emptyState.text"
       testid="file_browser_empty"
@@ -464,7 +471,7 @@ async function handleContextAction(action: ContextAction) {
           >
             <button class="drive_open" type="button" @click="handleFileDoubleClick(file)">
               <span class="computer_drive_icon" aria-hidden="true">
-                <img class="icon_asset" :src="driveIcons[group.kind]" alt="" />
+                <NasIcon class="icon_asset" :svg="driveIcons[group.kind]" />
               </span>
               <span class="computer_drive_copy">
                 <strong>{{ getDisplayFileName(file, preferences.showFileExtensions) }}</strong>
@@ -860,6 +867,7 @@ async function handleContextAction(action: ContextAction) {
   flex: 0 0 52px;
   place-items: center;
   border-radius: 14px;
+  color: var(--text);
   background: var(--accent-soft);
 
   .icon_asset {

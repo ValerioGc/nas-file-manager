@@ -2,6 +2,7 @@ import { appApiUrl } from '@/services/apiUrl';
 import type { FileEntry } from '@/types/files';
 import type { TrashDisk, TrashEntry, TrashSettings } from '@/types/trash';
 import { toBackendPath } from '@/utils/paths';
+import { reach } from '@/services/reach';
 
 /** Backend rejection with its HTTP status. 409 means the path is already taken. */
 export class TrashFailure extends Error {
@@ -14,7 +15,7 @@ export class TrashFailure extends Error {
 }
 
 async function call<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
-  const response = await fetch(appApiUrl(path), {
+  const response = await reach(appApiUrl(path), {
     method,
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),

@@ -7,6 +7,7 @@ import type {
   CipherStatus,
 } from '@/types/cipher';
 import { toBackendPath, toUiPath } from '@/utils/paths';
+import { reach } from '@/services/reach';
 
 /** A refusal of the engine or of the launcher, with its code. */
 export class CipherError extends Error {
@@ -19,7 +20,7 @@ export class CipherError extends Error {
 }
 
 async function send(url: string, init?: RequestInit): Promise<Response> {
-  const response = await fetch(appApiUrl(url), {
+  const response = await reach(appApiUrl(url), {
     ...init,
     headers: { 'Content-Type': 'application/json', ...init?.headers },
   });

@@ -2,6 +2,7 @@ import { appApiUrl } from '@/services/apiUrl';
 import { toUiEntry } from '@/services/filesystem';
 import type { PasswordOutcome, ShareSettings, SharedFolder, SharesOverview } from '@/types/shares';
 import { toUiPath } from '@/utils/paths';
+import { reach } from '@/services/reach';
 
 const SHARE_PASSWORD_URL = '/auth/account/share-password';
 
@@ -10,7 +11,7 @@ function toUiShare(share: SharedFolder): SharedFolder {
 }
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(appApiUrl(url), {
+  const response = await reach(appApiUrl(url), {
     ...init,
     headers: { 'Content-Type': 'application/json', ...init?.headers },
   });
@@ -43,7 +44,7 @@ export async function unshareFolder(path: string): Promise<void> {
 /** Sends the account password to the gateway, which verifies it and passes it to Samba. */
 export async function confirmSharePassword(password: string): Promise<PasswordOutcome> {
   try {
-    const response = await fetch(SHARE_PASSWORD_URL, {
+    const response = await reach(SHARE_PASSWORD_URL, {
       method: 'PUT',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },

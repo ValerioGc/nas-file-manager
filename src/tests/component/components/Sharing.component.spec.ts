@@ -128,6 +128,11 @@ it('draws a placeholder with its symbol, or a spinner while it reads', () => {
   });
   expect(empty.get('[data-testid="probe"]').text()).toContain('Add something');
   expect(empty.find('img').attributes('src')).toBe('/folder.svg');
+  const plain = mount(EmptyPlaceholder, {
+    props: { title: 'Nothing', icon: '/storage.svg', plain: true },
+  });
+  expect(plain.find('img').exists()).toBe(false);
+  expect(plain.get('.app_icon').attributes('style')).toContain('/storage.svg');
   const loading = mount(EmptyPlaceholder, { props: { title: 'Reading', loading: true } });
   expect(loading.attributes('role')).toBe('status');
   expect(loading.find('img').exists()).toBe(false);

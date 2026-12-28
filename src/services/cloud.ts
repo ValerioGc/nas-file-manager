@@ -1,10 +1,11 @@
 import { appApiUrl } from '@/services/apiUrl';
 import type { CloudDisk, CloudListing, CloudRestore } from '@/types/cloud';
 import { toBackendPath } from '@/utils/paths';
+import { reach } from '@/services/reach';
 
 /** A refusal of the launcher or of the backend, with its code as message. */
 async function call(path: string, method = 'GET', body?: unknown): Promise<unknown> {
-  const response = await fetch(appApiUrl(path), {
+  const response = await reach(appApiUrl(path), {
     method,
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),

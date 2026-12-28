@@ -203,7 +203,9 @@ it('renders loading, empty and grouped NAS volumes', async () => {
   await drive.trigger('drop', { dataTransfer: transfer });
   await drive.trigger('dragend');
   expect(context.navigate).toHaveBeenCalledWith('/device', 'docs');
-  const icons = wrapper.findAll('.computer_drive_icon img').map((icon) => icon.attributes('src'));
+  const icons = wrapper
+    .findAll('.computer_drive_icon .app_icon')
+    .map((icon) => icon.attributes('style'));
   expect(new Set(icons).size).toBe(3);
   expect(wrapper.getComponent(ContextMenu).props('drive')).toBe(true);
   for (const view of ['list', 'grid'] as const) {

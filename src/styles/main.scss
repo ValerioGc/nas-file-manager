@@ -83,6 +83,13 @@
   object-fit: contain;
 }
 
+.app_icon_mask {
+  background: currentColor;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+
 .button {
   @include flex_layout(center, center, row, 8px, nowrap, inline-flex);
   gap: 8px;
