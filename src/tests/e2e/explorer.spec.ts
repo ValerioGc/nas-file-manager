@@ -784,6 +784,21 @@ test('opens an encrypted file in memory and encrypts another with the default pa
   expect(jobs).toEqual([{ action: 'seal', paths: ['Media/song.txt'], lock: { kind: 'default' } }]);
 });
 
+test('offers the encryption turned on while the app was open', async ({ page }) => {
+  const engine = { installed: true, running: false, active: false };
+  await page.route('**/api/cipher', (route) => route.fulfill({ json: engine }));
+  await page.route('**/api/cipher/inspect', (route) => route.fulfill({ json: [] }));
+  await page.goto('/?path=%2FMedia');
+  const song = page.locator('.file_row').filter({ hasText: 'song.txt' });
+  await song.click({ button: 'right' });
+  await expect(page.getByRole('menuitem', { name: 'Rename' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Encrypt' })).toHaveCount(0);
+
+  Object.assign(engine, { running: true, active: true });
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.getByRole('menuitem', { name: 'Encrypt' })).toBeVisible();
+});
+
 test('shows the folders of the open ones in the sidebar, and no empty menu', async ({ page }) => {
   const folders: Record<string, string[]> = {
     '': ['Archive', 'Movies'],

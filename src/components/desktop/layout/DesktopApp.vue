@@ -13,7 +13,12 @@ import MainView from '@/components/desktop/layout/MainView.vue';
 import AsideMenu from '@/components/desktop/navigation/AsideMenu.vue';
 import SettingsModal from '@/components/desktop/settings/SettingsModal.vue';
 import { loadCloudDisks, useCloud } from '@/composables/useCloud';
-import { inspectEntries, loadCipherStatus, useCipherActions } from '@/composables/useCipher';
+import {
+  cipherReady,
+  inspectEntries,
+  loadCipherStatus,
+  useCipherActions,
+} from '@/composables/useCipher';
 import { provideDesktopExplorerContext } from '@/composables/useDesktopExplorerContext';
 import { useFileClipboard } from '@/composables/useFileClipboard';
 import { useConflictResolution } from '@/composables/useConflictResolution';
@@ -513,16 +518,29 @@ watch(isMobileSidebar, (isMobile) => {
   }
 });
 
+// The engine is turned on and off in another application, so focus reads it again on return.
+async function followCipher() {
+  const wasReady = cipherReady.value;
+  await loadCipherStatus();
+  if (cipherReady.value && !wasReady) {
+    await inspectEntries(entries.value);
+  }
+}
+
 onMounted(() => {
   window.addEventListener('keydown', closeTopmostLayer);
   void loadFolderTree();
   void loadTrashSettings();
   void loadCloudDisks();
   void resumeCloudRestore(cloudRestored);
-  void loadCipherStatus().then(() => inspectEntries(entries.value));
+  void followCipher();
+  window.addEventListener('focus', followCipher);
 });
 
-onBeforeUnmount(() => window.removeEventListener('keydown', closeTopmostLayer));
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', closeTopmostLayer);
+  window.removeEventListener('focus', followCipher);
+});
 
 </script>
 
