@@ -177,6 +177,22 @@ impl Bench {
         self.cloud.restore().clone()
     }
 
+    /// The update that closes the operation, sent to the launcher right after the restore ends.
+    async fn closed_task(&self) -> String {
+        let sent = async {
+            loop {
+                let seen = self.seen.lock().unwrap().clone();
+                if let Some(update) = seen.into_iter().rfind(|line| line.starts_with("PATCH")) {
+                    return update;
+                }
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        };
+        tokio::time::timeout(Duration::from_secs(10), sent)
+            .await
+            .expect("the operation was never closed")
+    }
+
     fn back(&self, path: &str) -> PathBuf {
         self.base.join("disk/Back").join(path)
     }
@@ -240,8 +256,7 @@ async fn brings_files_and_folders_back_without_replacing_anything() {
         .modified()
         .unwrap();
     assert_eq!(modified, UNIX_EPOCH + Duration::from_secs(1_700_000_000));
-    let seen = bench.seen.lock().unwrap();
-    let closed = seen.iter().rfind(|line| line.starts_with("PATCH")).unwrap();
+    let closed = bench.closed_task().await;
     assert!(closed.contains(r#""state":"done""#), "{closed}");
 }
 
