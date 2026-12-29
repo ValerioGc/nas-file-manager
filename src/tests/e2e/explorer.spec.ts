@@ -455,6 +455,9 @@ test('goes back to the folder it left for the favorites, and shares nothing with
       ? route.fulfill({ status: 204 })
       : route.fulfill({ json: [] }),
   );
+  await page.route('**/api/trash/disks', (route) =>
+    route.fulfill({ json: [{ id: 'Documents', name: 'Documents', bytes: 1, items: 1 }] }),
+  );
   await page.goto('/?path=%2FDocuments');
   const report = page.locator('.file_row').filter({ hasText: 'report.txt' });
   await expect(report).toBeVisible();
