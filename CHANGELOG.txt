@@ -2,6 +2,12 @@
 
 All notable changes to nas-file-manager are documented in this file.
 
+## [0.9.15]
+
+### Added
+
+- Mock API response for trash disks in Explorer tests.
+
 ## [0.9.14]
 
 ### Added
