@@ -204,13 +204,13 @@ function submit() {
 .modal_backdrop :deep(.cipher_dialog) {
   width: min(460px, calc(100vw - 48px));
   box-sizing: border-box;
-  padding: 22px;
+  padding: 28px;
 }
 
 .cipher_dialog_header {
   @extend %fx_row_center;
-  gap: 12px;
-  margin-bottom: 18px;
+  gap: 16px;
+  margin-bottom: 24px;
 }
 
 .cipher_dialog_icon {
@@ -220,7 +220,9 @@ function submit() {
 }
 
 .cipher_dialog_title {
+  display: grid;
   flex: 1;
+  gap: 6px;
   min-width: 0;
 
   h2,
@@ -234,7 +236,6 @@ function submit() {
 
   p {
     @extend %text_ellipsis;
-    margin-top: 2px;
     color: var(--muted);
     font-size: 12px;
   }
@@ -243,7 +244,7 @@ function submit() {
 .cipher_dialog_form {
   label:not(.cipher_dialog_check) {
     display: block;
-    margin: 14px 0 8px;
+    margin: 20px 0 10px;
     color: var(--muted);
     font-size: 12px;
     font-weight: 650;
@@ -252,20 +253,20 @@ function submit() {
 
 .cipher_dialog_check {
   @extend %fx_row_center;
-  gap: 8px;
-  margin-top: 14px;
+  gap: 10px;
+  margin-top: 20px;
   font-size: 13px;
 }
 
 .cipher_dialog_hint {
-  margin: 10px 0 0;
+  margin: 14px 0 0;
   color: var(--muted);
   font-size: 12px;
   line-height: 1.5;
 }
 
 .cipher_dialog_error {
-  margin: 8px 0 0;
+  margin: 12px 0 0;
   color: #db5965;
   font-size: 12px;
 }
@@ -279,7 +280,7 @@ function submit() {
   @extend %fx_between;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 24px;
+  margin-top: 32px;
 }
 
 </style>

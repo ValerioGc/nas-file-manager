@@ -204,7 +204,10 @@ const visibleSource = computed(() => {
 const { sortBy, sortedEntries: visibleFiles } = useFileSorting(visibleSource);
 const { isLoading: isFilterLoading, triggerLoading: triggerListLoading } = useLoading();
 const isListLoading = computed(() => isFilesystemLoading.value || isFilterLoading.value);
-const canMutateCurrentPath = computed(() => selectedFolderPath.value !== '/');
+/** The favourites and the shared folders are lists, with no folder to write into. */
+const canMutateCurrentPath = computed(
+  () => activeNavigation.value === 'all-files' && selectedFolderPath.value !== '/',
+);
 const isComputerRoot = computed(
   () => activeNavigation.value === 'all-files' && selectedFolderPath.value === '/',
 );

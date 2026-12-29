@@ -43,6 +43,8 @@ const REASONS: Record<string, keyof typeof en> = {
   no_matching_key: 'cipherNoKey',
   invalid_path: 'cipherInvalidPath',
   not_a_file: 'cipherInvalidPath',
+  path_not_found: 'cipherPathNotFound',
+  access_denied: 'cipherAccessDenied',
   too_many_files: 'cipherTooManyFiles',
   selection_too_large: 'cipherSelectionTooLarge',
   io: 'cipherDiskError',

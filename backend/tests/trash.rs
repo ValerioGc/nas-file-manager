@@ -1,6 +1,7 @@
 use super::*;
 use crate::filesystem::{NasVolume, StorageKind};
 use axum::{body::Body, http::Request};
+use std::os::unix::fs::PermissionsExt;
 use std::{
     fs,
     sync::atomic::{AtomicU64, Ordering},
@@ -45,6 +46,7 @@ fn nas() -> (PathBuf, Filesystem) {
 #[test]
 fn a_deletion_goes_to_the_trash_of_its_disk_with_its_tree_one_version_each() {
     let (root, filesystem) = nas();
+    fs::set_permissions(root.join("a"), fs::Permissions::from_mode(0o2770)).unwrap();
     fs::create_dir_all(root.join("a/example")).unwrap();
     fs::write(root.join("a/example/a.pdf"), "first").unwrap();
     fs::write(root.join("a/example/b.pdf"), "other").unwrap();
@@ -59,8 +61,8 @@ fn a_deletion_goes_to_the_trash_of_its_disk_with_its_tree_one_version_each() {
             .unwrap()
             .permissions()
             .mode()
-            & 0o7777,
-        0o2770
+            & 0o2000,
+        0o2000
     );
     fs::write(root.join("a/example/a.pdf"), "second").unwrap();
     filesystem.delete("v-a/example/a.pdf").unwrap();
@@ -259,9 +261,10 @@ fn trash_operations_refuse_linked_directories_and_never_operate_outside_the_disk
 }
 
 #[test]
-fn trash_parents_are_writable_by_the_storage_group_and_restore_refuses_a_linked_destination() {
+fn trash_parents_inherit_the_storage_group_and_restore_refuses_a_linked_destination() {
     use std::os::unix::fs::symlink;
     let (root, filesystem) = nas();
+    fs::set_permissions(root.join("a"), fs::Permissions::from_mode(0o2770)).unwrap();
     fs::create_dir_all(root.join("a/docs/deep")).unwrap();
     fs::write(root.join("a/docs/deep/a.txt"), "old").unwrap();
     filesystem.delete("v-a/docs/deep/a.txt").unwrap();
@@ -275,8 +278,8 @@ fn trash_parents_are_writable_by_the_storage_group_and_restore_refuses_a_linked_
                 .unwrap()
                 .permissions()
                 .mode()
-                & 0o7777,
-            0o2770
+                & 0o2000,
+            0o2000
         );
     }
     fs::remove_dir_all(root.join("a/docs")).unwrap();

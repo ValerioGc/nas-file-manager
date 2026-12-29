@@ -594,7 +594,7 @@ async function handleContextAction(action: ContextAction) {
     :files="contextFiles"
     :x="contextPosition.x"
     :y="contextPosition.y"
-    :can-paste="canPaste"
+    :can-paste="canPaste && canMutateCurrentPath"
     :drive="isComputerRoot"
     @action="handleContextAction"
     @close="closeContextMenu"

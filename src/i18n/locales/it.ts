@@ -315,6 +315,8 @@ export const it = {
   cipherNotActive: 'Il motore di cifratura non è attivo',
   cipherNoKey: 'Nessuna chiave di questo NAS apre il file',
   cipherInvalidPath: 'Percorso non valido',
+  cipherPathNotFound: 'File o cartella non trovati dal motore di cifratura',
+  cipherAccessDenied: 'Il motore di cifratura non ha accesso al file o alla cartella',
   cipherTooManyFiles: 'La selezione contiene più di 100.000 file',
   cipherSelectionTooLarge:
     'Troppi elementi selezionati. È possibile selezionare la cartella che li contiene.',

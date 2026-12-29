@@ -215,6 +215,19 @@ impl Launcher {
         self.send("POST", "/api/notifications", &notification).await;
     }
 
+    /// `reason` is a code or a text the launcher translates, like the name of the operation.
+    pub async fn failed(&self, name: &str, reason: &str) {
+        let notification = json!({
+            "title": "Operation failed",
+            "message": format!("Operation “{name}” not completed. {reason}"),
+            "source": ID,
+            "tone": "error",
+            "key": "taskFailed",
+            "params": { "name": name, "reason": reason },
+        });
+        self.send("POST", "/api/notifications", &notification).await;
+    }
+
     /// Per-user inotify watch limit, which this app cannot read itself.
     pub async fn inotify_limit(&self) -> Option<u64> {
         let answer = self

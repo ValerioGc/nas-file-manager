@@ -26,7 +26,7 @@ use std::{
     ffi::OsStr,
     fs,
     io::{self, ErrorKind},
-    os::unix::fs::{MetadataExt, PermissionsExt},
+    os::unix::fs::MetadataExt,
     path::{Component, Path, PathBuf},
     sync::atomic::Ordering,
     time::{Duration, SystemTime, UNIX_EPOCH},
@@ -95,7 +95,8 @@ fn filesystem_type(path: &Path) -> Option<String> {
         .map(|(_, kind)| kind)
 }
 
-/// Refuses links below the volume root and gives new shared directories group access.
+/// Refuses links below the volume root. New directories inherit the group of the disk, since the
+/// service may not set the setgid bit itself.
 fn checked_directories(base: &Path, path: &Path, create: bool) -> io::Result<()> {
     let relative = path
         .strip_prefix(base)
@@ -120,7 +121,6 @@ fn checked_directories(base: &Path, path: &Path, create: bool) -> io::Result<()>
             Err(error) if error.kind() == ErrorKind::NotFound => {
                 if create {
                     fs::create_dir(&current)?;
-                    fs::set_permissions(&current, fs::Permissions::from_mode(0o2770))?;
                 }
             }
             Err(error) => return Err(error),

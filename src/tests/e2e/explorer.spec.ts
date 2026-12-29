@@ -458,13 +458,20 @@ test('goes back to the folder it left for the favorites, and shares nothing with
   await page.goto('/?path=%2FDocuments');
   const report = page.locator('.file_row').filter({ hasText: 'report.txt' });
   await expect(report).toBeVisible();
+  const additions = page.locator('.file_actions button, #desktop-upload-input');
+  await expect(additions).toHaveCount(4);
 
   await page.getByTestId('nav_favorites').click();
   await expect(page.getByTestId('file_browser_empty')).toContainText('No favorites');
+  await expect(additions).toHaveCount(0);
   await page.getByTestId('nav_shared').click();
   await expect(page.getByTestId('file_browser_empty')).toContainText('No shared folder');
+  await expect(additions).toHaveCount(0);
+  await page.getByTestId('nav_trash').click();
+  await expect(additions).toHaveCount(0);
   await page.getByTestId('nav_all-files').click();
   await expect(report).toBeVisible();
+  await expect(additions).toHaveCount(4);
 
   await report.click({ button: 'right' });
   await expect(page.getByRole('menuitem', { name: 'Cut' })).toBeVisible();

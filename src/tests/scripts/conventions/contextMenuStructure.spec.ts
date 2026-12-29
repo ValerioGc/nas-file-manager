@@ -39,6 +39,6 @@ describe('context menu structure', () => {
     expect(contextMenu).toContain('canPaste?: boolean');
 
     const fileBrowser = readFileSync('src/components/desktop/explorer/FileBrowser.vue', 'utf8');
-    expect(fileBrowser).toContain(':can-paste="canPaste"');
+    expect(fileBrowser).toContain(':can-paste="canPaste && canMutateCurrentPath"');
   });
 });

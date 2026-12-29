@@ -26,6 +26,8 @@ const ENGINE_TIMEOUT: Duration = Duration::from_secs(130);
 const MAX_SELECTED: usize = 1000;
 /// Longest password the launcher passes on.
 const MAX_SECRET: usize = 1024;
+/// Characters of a refusal kept in its notification, whose values the launcher limits.
+const MAX_REASON: usize = 120;
 
 #[derive(Clone)]
 pub struct Cipher {
@@ -253,6 +255,18 @@ impl Cipher {
         report
     }
 
+    /// The saved previews of the images about to be encrypted are removed first.
+    async fn begin(&self, request: &JobRequest) -> Result<Reply, Refused> {
+        selection(&request.paths)?;
+        let paths = self.on_disk(request.paths.clone()).await?;
+        let body = job_body(request, &paths)?;
+        if request.action == Action::Seal {
+            let filesystem = self.filesystem.clone();
+            let _ = tokio::task::spawn_blocking(move || filesystem.forget_previews(&paths)).await;
+        }
+        self.call("POST", "/api/cipher/jobs", Some(&body)).await
+    }
+
     fn report(&self, reply: Reply) -> Response {
         if !(200..300).contains(&reply.status) {
             return passed_on(reply);
@@ -332,27 +346,21 @@ async fn inspect(
     Ok(Json(states))
 }
 
-/// The saved previews of the images about to be encrypted are removed first.
+/// A started operation reports its own failures through the launcher, one refused before it starts
+/// is reported here.
 async fn start(State(cipher): State<Cipher>, Json(request): Json<JobRequest>) -> Response {
-    if let Err(refused) = selection(&request.paths) {
-        return refused.into_response();
-    }
-    let paths = match cipher.on_disk(request.paths.clone()).await {
-        Ok(paths) => paths,
-        Err(refused) => return refused.into_response(),
+    let refused = match cipher.begin(&request).await {
+        Ok(reply) if (200..300).contains(&reply.status) => return cipher.report(reply),
+        Ok(reply) => refusal(&reply),
+        Err(refused) => refused,
     };
-    let body = match job_body(&request, &paths) {
-        Ok(body) => body,
-        Err(refused) => return refused.into_response(),
+    let name = match request.action {
+        Action::Seal => "Encrypt files",
+        Action::Open => "Decrypt files",
     };
-    if request.action == Action::Seal {
-        let filesystem = cipher.filesystem.clone();
-        let _ = tokio::task::spawn_blocking(move || filesystem.forget_previews(&paths)).await;
-    }
-    match cipher.call("POST", "/api/cipher/jobs", Some(&body)).await {
-        Ok(reply) => cipher.report(reply),
-        Err(refused) => refused.into_response(),
-    }
+    let reason: String = refused.1.chars().take(MAX_REASON).collect();
+    cipher.launcher.failed(name, &reason).await;
+    refused.into_response()
 }
 
 async fn follow(State(cipher): State<Cipher>, RoutePath(id): RoutePath<u64>) -> Response {

@@ -311,6 +311,8 @@ export const en = {
   cipherNotActive: 'The encryption engine is not active',
   cipherNoKey: 'No key of this NAS opens the file',
   cipherInvalidPath: 'Invalid path',
+  cipherPathNotFound: 'File or folder not found by the encryption engine',
+  cipherAccessDenied: 'The encryption engine has no access to the file or folder',
   cipherTooManyFiles: 'The selection holds more than 100,000 files',
   cipherSelectionTooLarge:
     'Too many items selected. The folder that holds them can be selected instead.',

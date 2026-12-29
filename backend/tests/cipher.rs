@@ -351,6 +351,37 @@ async fn refuses_an_operation_outside_the_folders_of_the_page() {
 }
 
 #[tokio::test]
+async fn a_refused_operation_leaves_a_notification() {
+    let scratch = Scratch::new();
+    fs::write(scratch.root().join("note.txt"), "x").unwrap();
+    let seen = launcher(&socket(&scratch), |line, _| {
+        if line == "POST /api/cipher/jobs" {
+            let refusal = r#"{"error":"access_denied"}"#.to_owned();
+            (403, "application/json", refusal)
+        } else {
+            (200, "application/json", "{}".to_owned())
+        }
+    });
+    let (status, _, body) = send(
+        app(&scratch, Some(socket(&scratch))),
+        "POST",
+        "/api/cipher/jobs",
+        json!({ "action": "seal", "paths": ["note.txt"], "lock": { "kind": "default" } }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    assert_eq!(json_of(&body)["error"], "access_denied");
+    let seen = seen.lock().unwrap();
+    assert_eq!(seen[1].0, "POST /api/notifications");
+    let sent: Value = serde_json::from_str(&seen[1].1).unwrap();
+    assert_eq!(sent["key"], "taskFailed");
+    assert_eq!(
+        sent["params"],
+        json!({ "name": "Encrypt files", "reason": "access_denied" })
+    );
+}
+
+#[tokio::test]
 async fn stops_an_operation_and_passes_on_what_the_engine_refuses() {
     let scratch = Scratch::new();
     launcher(&socket(&scratch), |line, _| {

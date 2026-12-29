@@ -91,6 +91,7 @@ it('loads grouped volumes, navigates, searches, filters and updates localized la
   expect(context.breadcrumbs.value[1].label).toBe('Documents');
   context.navigate('/other/deeper');
   expect(context.breadcrumbs.value[1].label).toBe('other');
+  expect(context.canMutateCurrentPath.value).toBe(true);
   setLocale('it');
   await flushPromises();
   expect(context.selectedFolderName.value).toBe('deeper');
@@ -103,6 +104,7 @@ it('loads grouped volumes, navigates, searches, filters and updates localized la
   await flushPromises();
   expect(context.files.value).toEqual([file]);
   expect(context.breadcrumbs.value).toHaveLength(1);
+  expect(context.canMutateCurrentPath.value).toBe(false);
   setLocale('en');
   await flushPromises();
   expect(context.selectedFolderName.value).toBe('Favorites');

@@ -82,37 +82,48 @@ function isFileSort(value: string): value is FileSort {
 
     <span class="toolbar_divider" aria-hidden="true"></span>
 
-    <div class="toolbar_group file_actions">
-      <button
-        class="icon_button toolbar_action"
-        :aria-label="t.uploadFile"
-        :title="t.uploadFile"
-        :disabled="isMutating || !canMutateCurrentPath"
-        @click="openUploadPicker"
-      >
-        <img class="icon_asset" :src="addIcon" alt="" aria-hidden="true" />
-      </button>
-      <button
-        class="icon_button toolbar_action"
-        :aria-label="t.newFolderAction"
-        :title="t.newFolderAction"
-        :disabled="isMutating || !canMutateCurrentPath"
-        @click="createFolder"
-      >
-        <img class="icon_asset" :src="newFolderIcon" alt="" aria-hidden="true" />
-      </button>
-      <button
-        class="icon_button toolbar_action"
-        :aria-label="t.newFileAction"
-        :title="t.newFileAction"
-        :disabled="isMutating || !canMutateCurrentPath"
-        @click="createFile"
-      >
-        <img class="icon_asset" :src="newFileIcon" alt="" aria-hidden="true" />
-      </button>
-    </div>
+    <template v-if="canMutateCurrentPath">
+      <div class="toolbar_group file_actions">
+        <button
+          class="icon_button toolbar_action"
+          :aria-label="t.uploadFile"
+          :title="t.uploadFile"
+          :disabled="isMutating"
+          @click="openUploadPicker"
+        >
+          <img class="icon_asset" :src="addIcon" alt="" aria-hidden="true" />
+        </button>
+        <button
+          class="icon_button toolbar_action"
+          :aria-label="t.newFolderAction"
+          :title="t.newFolderAction"
+          :disabled="isMutating"
+          @click="createFolder"
+        >
+          <img class="icon_asset" :src="newFolderIcon" alt="" aria-hidden="true" />
+        </button>
+        <button
+          class="icon_button toolbar_action"
+          :aria-label="t.newFileAction"
+          :title="t.newFileAction"
+          :disabled="isMutating"
+          @click="createFile"
+        >
+          <img class="icon_asset" :src="newFileIcon" alt="" aria-hidden="true" />
+        </button>
+        <label for="desktop-upload-input" class="visually_hidden">{{ t.uploadFile }}</label>
+        <input
+          id="desktop-upload-input"
+          ref="uploadInput"
+          class="visually_hidden"
+          type="file"
+          multiple
+          @change="handleUpload"
+        />
+      </div>
 
-    <span class="toolbar_divider" aria-hidden="true"></span>
+      <span class="toolbar_divider" aria-hidden="true"></span>
+    </template>
 
     <div class="toolbar_group toolbar_sort">
       <label class="sort_control">
@@ -151,16 +162,6 @@ function isFileSort(value: string): value is FileSort {
         <img class="icon_asset" :src="gridIcon" alt="" aria-hidden="true" />
       </button>
     </fieldset>
-
-    <label for="desktop-upload-input" class="visually_hidden">{{ t.uploadFile }}</label>
-    <input
-      id="desktop-upload-input"
-      ref="uploadInput"
-      class="visually_hidden"
-      type="file"
-      multiple
-      @change="handleUpload"
-    />
   </div>
 </template>
 
