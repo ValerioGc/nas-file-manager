@@ -3,7 +3,7 @@
   "app": {
     "id": "nas-file-manager",
     "name": "File Manager",
-    "version": "0.9.11",
+    "version": "0.9.12",
     "icon": "icon.svg",
     "category": "storage",
     "system": true

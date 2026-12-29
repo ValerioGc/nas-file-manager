@@ -2,6 +2,12 @@
 
 All notable changes to nas-file-manager are documented in this file.
 
+## [0.9.12]
+
+### Changed
+
+- Remove storage usage feature and related components.
+
 ## [0.9.11]
 
 ### Added
