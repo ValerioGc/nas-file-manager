@@ -2,6 +2,12 @@
 
 All notable changes to nas-file-manager are documented in this file.
 
+## [0.9.14]
+
+### Added
+
+- Enhance cipher operations with failure notifications and improved error handling.
+
 ## [0.9.13]
 
 ### Added
