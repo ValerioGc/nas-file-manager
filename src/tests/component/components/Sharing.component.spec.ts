@@ -195,10 +195,9 @@ it('lists the shared folders after the favorites', async () => {
     },
     global: {
       provide: { [desktopExplorerContextKey as symbol]: state.context },
-      stubs: { StorageUsage: true },
     },
   });
-  expect(aside.findAll('.nav_item').map((item) => item.text())).toEqual([
+  expect(aside.findAll('.navigation .nav_item').map((item) => item.text())).toEqual([
     'All files',
     'Favorites',
     'Shared',

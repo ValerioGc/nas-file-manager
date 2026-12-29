@@ -571,10 +571,6 @@ async fn answers_health_storage_and_volumes_and_refuses_a_request_without_a_path
         StatusCode::OK
     );
     assert_eq!(
-        call("GET", "/api/storage").await.unwrap().status(),
-        StatusCode::OK
-    );
-    assert_eq!(
         call("GET", "/api/volumes").await.unwrap().status(),
         StatusCode::OK
     );

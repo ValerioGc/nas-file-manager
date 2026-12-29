@@ -25,7 +25,7 @@ it('uses the NAS API when Explorer runs in the launcher frame at a root path', (
     frameElement: { getAttribute: () => '/apps/nas-file-manager/' },
   });
 
-  expect(appApiUrl('api/storage')).toBe('/apps/nas-file-manager/api/storage');
+  expect(appApiUrl('api/volumes')).toBe('/apps/nas-file-manager/api/volumes');
 });
 
 it('uses the packaged bundle location even when the page is at the root', () => {
@@ -33,5 +33,5 @@ it('uses the packaged bundle location even when the page is at the root', () => 
   const bundle = 'http://localhost:8080/apps/nas-file-manager/assets/index-abc123.js';
 
   expect(appApiUrl('api/files?path=', bundle)).toBe('/apps/nas-file-manager/api/files?path=');
-  expect(appApiUrl('api/storage', bundle)).toBe('/apps/nas-file-manager/api/storage');
+  expect(appApiUrl('api/volumes', bundle)).toBe('/apps/nas-file-manager/api/volumes');
 });

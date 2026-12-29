@@ -7,7 +7,6 @@ describe('desktop component structure', () => {
       'src/components/desktop/layout/MainView.vue',
       'src/components/desktop/header/DesktopHeader.vue',
       'src/components/desktop/navigation/AsideMenu.vue',
-      'src/components/desktop/navigation/StorageUsage.vue',
       'src/components/desktop/explorer/ExplorerView.vue',
       'src/components/desktop/explorer/FileBrowser.vue',
       'src/components/desktop/settings/SettingsModal.vue',

@@ -5,6 +5,7 @@ import { refreshTrashUsage, useTrash } from '@/composables/useTrash';
 import cloudIcon from '@/assets/icons/cloud.svg?url';
 import deleteIcon from '@/assets/icons/delete.svg?url';
 import gridIcon from '@/assets/icons/grid.svg?url';
+import settingsIcon from '@/assets/icons/settings.svg?url';
 import shareIcon from '@/assets/icons/share.svg?url';
 import starIcon from '@/assets/icons/star.svg?url';
 import FolderTree from '@/components/common/FolderTree.vue';
@@ -15,7 +16,6 @@ import { useI18n } from '@/i18n';
 import type { FileEntry } from '@/types/files';
 import type { FolderNode } from '@/types/folders';
 import type { DesktopNavigation, NavigationItem } from '@/types/navigation';
-import StorageUsage from './StorageUsage.vue';
 
 const props = defineProps<{
   folderNodes: FolderNode[];
@@ -62,7 +62,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', followTrashUsage);
   window.removeEventListener('focus', refreshTrashUsage);
 });
-const { moveFilesToDestination } = useDesktopExplorerContext();
+const { moveFilesToDestination, openSettings } = useDesktopExplorerContext();
 
 const sidebarControlLabel = computed(() => {
   if (isOpen.value) {
@@ -98,6 +98,13 @@ const navigationItems = computed<NavigationItem[]>(() => {
 
 function handleNavigationClick(item: NavigationItem) {
   emit('select-navigation', item.id);
+}
+
+function showSettings() {
+  openSettings();
+  if (isOpen.value) {
+    emit('close');
+  }
 }
 
 function handleFolderDrop(files: FileEntry[], destination: FolderNode) {
@@ -172,7 +179,19 @@ function handleFolderDrop(files: FileEntry[], destination: FolderNode) {
       </section>
     </div>
 
-    <StorageUsage v-if="preferences.showFreeSpace" :compact="isCollapsed" />
+    <div class="sidebar_footer">
+      <button
+        class="nav_item"
+        type="button"
+        :aria-label="t.settings"
+        :title="isCollapsed ? t.settings : undefined"
+        data-testid="open_settings"
+        @click="showSettings"
+      >
+        <img class="icon_asset nav_icon" :src="settingsIcon" alt="" aria-hidden="true" />
+        <span class="sidebar_label">{{ t.settings }}</span>
+      </button>
+    </div>
   </aside>
 </template>
 
@@ -201,23 +220,14 @@ function handleFolderDrop(files: FileEntry[], destination: FolderNode) {
     border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
   }
 
-  &:not(.collapsed) .nav_item:first-child,
-  &.open .nav_item:first-child {
-    padding-right: $sidebar_toggle_space;
-  }
-
   &.collapsed {
     width: $desktop-sidebar-collapsed;
     flex-basis: $desktop-sidebar-collapsed;
 
     .sidebar_scroll_area,
-    .storage {
+    .sidebar_footer {
       padding-right: 8px;
       padding-left: 8px;
-    }
-
-    .sidebar_scroll_area {
-      padding-top: $sidebar_collapsed_top_padding;
     }
 
     .sidebar_label,
@@ -263,11 +273,11 @@ function handleFolderDrop(files: FileEntry[], destination: FolderNode) {
       flex-basis: 248px;
 
       .sidebar_scroll_area {
-        padding: $sidebar_content_padding 0.65rem $sidebar_content_padding;
+        padding: $sidebar_top_padding 0.65rem $sidebar_content_padding;
       }
 
-      .storage {
-        padding: 12px 18px 24px;
+      .sidebar_footer {
+        padding: 8px 0.65rem;
       }
 
       .sidebar_label,
@@ -295,7 +305,7 @@ function handleFolderDrop(files: FileEntry[], destination: FolderNode) {
     flex: 1;
     overflow-x: hidden;
     overflow-y: auto;
-    padding: $sidebar_content_padding 0.65rem $sidebar_content_padding;
+    padding: $sidebar_top_padding 0.65rem $sidebar_content_padding;
     scrollbar-width: thin;
   }
 }
@@ -324,7 +334,16 @@ function handleFolderDrop(files: FileEntry[], destination: FolderNode) {
 .navigation {
   display: grid;
   gap: 2px;
+}
 
+.sidebar_footer {
+  flex: 0 0 auto;
+  padding: 8px 0.65rem;
+  border-top: 1px solid var(--border);
+}
+
+.navigation,
+.sidebar_footer {
   .nav_item {
     @extend %fx_row_center;
     gap: 13px;

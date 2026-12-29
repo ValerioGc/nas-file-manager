@@ -47,7 +47,6 @@ fn nas_with_no_volumes_never_falls_back_to_its_storage_root() {
 
     assert!(filesystem.list_directory("").unwrap().is_empty());
     assert!(filesystem.search("private").unwrap().is_empty());
-    assert_eq!(filesystem.storage_info().unwrap().total_bytes, 0);
     assert_eq!(
         filesystem.read_file("private.txt").unwrap_err().kind(),
         ErrorKind::PermissionDenied
@@ -231,21 +230,6 @@ fn says_which_folders_are_kept_in_sync() {
 
     fs::remove_dir(root.join("Foto/.stfolder")).unwrap();
     assert!(synced("").is_empty());
-    fs::remove_dir_all(root).unwrap();
-}
-
-#[test]
-fn reads_storage_information_for_the_filesystem_root() {
-    let root = test_root();
-    let filesystem = Filesystem::new(&root).unwrap();
-    let storage = filesystem.storage_info().unwrap();
-
-    assert!(storage.total_bytes > 0);
-    assert!(storage.available_bytes <= storage.total_bytes);
-    assert_eq!(
-        storage.used_bytes,
-        storage.total_bytes - storage.available_bytes
-    );
     fs::remove_dir_all(root).unwrap();
 }
 

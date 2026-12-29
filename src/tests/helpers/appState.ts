@@ -2,7 +2,6 @@ import { ref } from 'vue';
 import { vi } from 'vitest';
 import type { useFileOperations } from '@/composables/useFileOperations';
 import type { useFilesystem } from '@/composables/useFilesystem';
-import type { StorageInfo } from '@/types/storage';
 import { file, folder, archive } from './fixtures';
 export function appState() {
   type Operations = ReturnType<typeof useFileOperations>;
@@ -24,6 +23,5 @@ export function appState() {
     load: vi.fn<ReturnType<typeof useFilesystem>['load']>().mockResolvedValue(undefined),
     search: vi.fn<ReturnType<typeof useFilesystem>['search']>().mockResolvedValue(undefined),
   };
-  const storage = ref<StorageInfo | null>({ usedBytes: 50, totalBytes: 100, availableBytes: 50 });
-  return { operations, filesystem, storage };
+  return { operations, filesystem };
 }

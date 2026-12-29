@@ -4,7 +4,7 @@ import DesktopHeader from '@/components/desktop/header/DesktopHeader.vue';
 import { desktopExplorerContextKey } from '@/composables/useDesktopExplorerContext';
 import { desktopContext } from '../../helpers/desktopContext';
 
-it('opens the side menu from the header on a phone only, and the settings on every screen', async () => {
+it('opens the side menu from the header on a phone only', async () => {
   const { context } = desktopContext();
   const wrapper = mount(DesktopHeader, {
     global: {
@@ -14,8 +14,7 @@ it('opens the side menu from the header on a phone only, and the settings on eve
   });
 
   expect(wrapper.find('.header_menu_button').exists()).toBe(false);
-  await wrapper.get('.web_settings_button').trigger('click');
-  expect(context.openSettings).toHaveBeenCalledTimes(1);
+  expect(wrapper.get('h1').classes()).toContain('visually_hidden');
 
   context.isMobileSidebar.value = true;
   await wrapper.vm.$nextTick();

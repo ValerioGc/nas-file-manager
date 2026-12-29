@@ -2,21 +2,11 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 describe('desktop aside structure', () => {
-  it('keeps the storage summary sticky, collapsible, and preference-driven', () => {
+  it('keeps the settings at the bottom and the control of the bar above the items', () => {
     const aside = fs.readFileSync('src/components/desktop/navigation/AsideMenu.vue', 'utf8');
-    const storageUsage = fs.readFileSync(
-      'src/components/desktop/navigation/StorageUsage.vue',
-      'utf8',
-    );
-    const combined = `${aside}\n${storageUsage}`;
 
-    expect(combined).toContain('preferences.showFreeSpace');
-    expect(combined).toContain('isStorageCollapsed');
-    expect(combined).toContain('position: sticky');
-    expect(combined).toContain('storageUsagePercentage');
-    expect(combined).toContain('{{ storageUsagePercentage }}%');
-    expect(combined).toContain('storage_compact_indicator');
-    expect(combined).toContain('storage_compact_bar');
+    expect(aside).toContain('class="sidebar_footer"');
+    expect(aside).toContain('padding: $sidebar_top_padding');
     expect(aside).toContain('if (isOpen.value)');
     expect(aside).toContain('class="sidebar_toggle_icon"');
     expect(aside).toContain('stroke="currentColor"');
@@ -24,7 +14,6 @@ describe('desktop aside structure', () => {
     expect(aside).toContain('v-else d="M14 12h5M16 9l3 3-3 3"');
     expect(aside).toContain('width: 20px;');
     expect(aside).toContain('height: 20px;');
-    expect(combined).toContain('t.collapseStorage');
     expect(aside).not.toContain("'open-settings'");
     expect(aside).not.toContain(':global(');
     expect(aside.match(/^\.sidebar \{/gm) ?? []).toHaveLength(1);

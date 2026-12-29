@@ -1,22 +1,16 @@
 import { expect, it, vi } from 'vitest';
-import { flushPromises, mount } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
 import FolderTree from '@/components/common/FolderTree.vue';
 import FolderTreeItem from '@/components/common/FolderTreeItem.vue';
 import AsideMenu from '@/components/desktop/navigation/AsideMenu.vue';
-import StorageUsage from '@/components/desktop/navigation/StorageUsage.vue';
 import MainView from '@/components/desktop/layout/MainView.vue';
 import DesktopHeader from '@/components/desktop/header/DesktopHeader.vue';
 import ActionMenu from '@/components/desktop/header/ActionMenu.vue';
 import { desktopExplorerContextKey } from '@/composables/useDesktopExplorerContext';
 import { setDraggedFiles, clearDraggedFiles } from '@/composables/useFileDragAndDrop';
-import { getStorageInfo } from '@/services/filesystem';
 import type { FolderNode } from '@/types/folders';
 import { file } from '../../helpers/fixtures';
 import { desktopContext, dataTransfer } from '../../helpers/desktopContext';
-vi.mock('@/services/filesystem', async (original) => ({
-  ...(await original<typeof import('@/services/filesystem')>()),
-  getStorageInfo: vi.fn(),
-}));
 
 it('expands and selects nested folders, forwards drops and rejects invalid destinations', async () => {
   const node = {
@@ -107,7 +101,7 @@ it('toggles the sidebar and forwards navigation, folder and drop actions', async
     },
     global: {
       provide: { [desktopExplorerContextKey as symbol]: context },
-      stubs: { StorageUsage: true, FolderTree: true },
+      stubs: { FolderTree: true },
     },
   });
   await wrapper.get('.sidebar_toggle').trigger('click');
@@ -119,29 +113,20 @@ it('toggles the sidebar and forwards navigation, folder and drop actions', async
   expect(wrapper.emitted('close')).toHaveLength(1);
   await wrapper.findAll('.nav_item')[1].trigger('click');
   expect(wrapper.emitted('select-navigation')?.[0]).toEqual(['favorites']);
+  await wrapper.get('[data-testid="open_settings"]').trigger('click');
+  expect(context.openSettings).toHaveBeenCalledTimes(1);
+  expect(wrapper.emitted('close')).toHaveLength(2);
+  await wrapper.setProps({ isOpen: false });
+  const settings = wrapper.get('[data-testid="open_settings"]');
+  expect(settings.attributes('title')).toBe(settings.attributes('aria-label'));
+  await settings.trigger('click');
+  expect(context.openSettings).toHaveBeenCalledTimes(2);
+  expect(wrapper.emitted('close')).toHaveLength(2);
   const destination = { name: 'Target', path: '/target' };
   wrapper.getComponent(FolderTree).vm.$emit('select', destination);
   wrapper.getComponent(FolderTree).vm.$emit('drop-files', [file], destination);
   expect(wrapper.emitted('select-folder')?.[0]).toEqual([destination]);
   expect(context.moveFilesToDestination).toHaveBeenCalledWith([file], '/target');
-});
-
-it('renders storage placeholder, usage, collapsed and compact states', async () => {
-  vi.mocked(getStorageInfo).mockResolvedValue({
-    usedBytes: 25,
-    totalBytes: 100,
-    availableBytes: 75,
-  });
-  const wrapper = mount(StorageUsage);
-  expect(wrapper.text()).toContain('0%');
-  await flushPromises();
-  expect(wrapper.text()).toContain('25%');
-  await wrapper.get('button').trigger('click');
-  expect(wrapper.find('.storage_caption').exists()).toBe(false);
-  await wrapper.get('button').trigger('click');
-  expect(wrapper.find('.storage_caption').exists()).toBe(true);
-  await wrapper.setProps({ compact: true });
-  expect(wrapper.find('.storage_compact_indicator').exists()).toBe(true);
 });
 
 it('wires the workspace header, breadcrumb and toolbar controls to context', async () => {
@@ -152,8 +137,6 @@ it('wires the workspace header, breadcrumb and toolbar controls to context', asy
   };
   const main = mount(MainView, { global });
   expect(main.getComponent(DesktopHeader).text()).toContain('Docs');
-  await main.get('.web_settings_button').trigger('click');
-  expect(context.openSettings).toHaveBeenCalled();
   await main.findAll('.breadcrumb')[0].trigger('click');
   expect(context.navigate).toHaveBeenCalledWith('/');
   const toolbar = mount(ActionMenu, { global });
@@ -221,7 +204,6 @@ it('marks a folder of the tree only while the files are shown', async () => {
     },
     global: {
       provide: { [desktopExplorerContextKey as symbol]: context },
-      stubs: { StorageUsage: true },
     },
   });
   expect(wrapper.findAll('.tree_row.selected')).toHaveLength(1);

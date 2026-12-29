@@ -233,7 +233,6 @@ it('keeps existing items operable while disabled and hides navigation only after
     },
     global: {
       provide: { [desktopExplorerContextKey as symbol]: context },
-      stubs: { StorageUsage: true },
     },
   });
   await flushPromises();

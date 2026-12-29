@@ -7,7 +7,6 @@ import {
   createFile,
   deleteEntry,
   formatModified,
-  getStorageInfo,
   emptyPreviewCache,
   getVideoFramePreview,
   previewCacheUsage,
@@ -51,49 +50,34 @@ describe('filesystem service', () => {
     expect(fetch).toHaveBeenCalledWith('api/files?path=docs', expect.any(Object));
   });
 
-  it('routes NAS file and storage requests through the Explorer application', async () => {
+  it('routes NAS file requests through the Explorer application', async () => {
     window.history.replaceState({}, '', '/apps/nas-file-manager/');
-    vi.mocked(fetch)
-      .mockResolvedValueOnce(new Response(JSON.stringify([])))
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ availableBytes: 40, totalBytes: 100, usedBytes: 60 })),
-      );
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify([])));
 
     await listDirectory('/');
-    await getStorageInfo();
 
     expect(fetch).toHaveBeenNthCalledWith(
       1,
       '/apps/nas-file-manager/api/files?path=',
       expect.any(Object),
     );
-    expect(fetch).toHaveBeenNthCalledWith(
-      2,
-      '/apps/nas-file-manager/api/storage',
-      expect.any(Object),
-    );
   });
 
-  it('routes file, volume and storage requests through Explorer when framed at root', async () => {
+  it('routes file and volume requests through Explorer when framed at root', async () => {
     vi.stubGlobal('window', {
       location: { href: 'http://localhost:8080/', pathname: '/' },
       frameElement: { getAttribute: () => '/apps/nas-file-manager/' },
     });
     vi.mocked(fetch)
       .mockResolvedValueOnce(new Response(JSON.stringify([])))
-      .mockResolvedValueOnce(new Response(JSON.stringify([])))
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ availableBytes: 40, totalBytes: 100, usedBytes: 60 })),
-      );
+      .mockResolvedValueOnce(new Response(JSON.stringify([])));
 
     await listDirectory('/');
     await listVolumes();
-    await getStorageInfo();
 
     expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).toEqual([
       '/apps/nas-file-manager/api/files?path=',
       '/apps/nas-file-manager/api/volumes',
-      '/apps/nas-file-manager/api/storage',
     ]);
   });
 
@@ -126,19 +110,6 @@ describe('filesystem service', () => {
         }),
       }),
     );
-  });
-
-  it('loads real storage information from the web API', async () => {
-    vi.mocked(fetch).mockResolvedValue(
-      new Response(JSON.stringify({ availableBytes: 40, totalBytes: 100, usedBytes: 60 })),
-    );
-
-    await expect(getStorageInfo()).resolves.toEqual({
-      availableBytes: 40,
-      totalBytes: 100,
-      usedBytes: 60,
-    });
-    expect(fetch).toHaveBeenCalledWith('api/storage', expect.any(Object));
   });
 
   it('sends mutations and reports failed requests', async () => {

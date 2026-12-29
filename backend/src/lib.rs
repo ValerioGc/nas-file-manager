@@ -14,7 +14,7 @@ use std::{collections::HashMap, io, path::Path};
 
 use crate::filesystem::{
     ArchiveRequest, CopyMoveRequest, CreateDirectoryRequest, CreateFileRequest, FileEntry,
-    FileKind, Filesystem, PreviewSize, RenameRequest, StorageInfo, VolumeInfo,
+    FileKind, Filesystem, PreviewSize, RenameRequest, VolumeInfo,
 };
 use axum::{
     body::Body,
@@ -118,7 +118,6 @@ pub fn router(filesystem: Filesystem) -> Router {
         .route("/api/health", get(health))
         .route("/api/search", get(search_files))
         .route("/api/launcher/search", get(search_launcher))
-        .route("/api/storage", get(storage_info))
         .route("/api/volumes", get(volumes))
         .route("/api/previews", get(get_preview))
         .route("/api/archives/list", post(list_archive))
@@ -333,10 +332,6 @@ fn invalid_input(message: &str) -> ApiError {
         io::ErrorKind::InvalidInput,
         message.to_owned(),
     ))
-}
-
-async fn storage_info(State(filesystem): State<Filesystem>) -> Result<Json<StorageInfo>, ApiError> {
-    execute(move || filesystem.storage_info()).await.map(Json)
 }
 
 async fn volumes(State(filesystem): State<Filesystem>) -> Json<Vec<VolumeInfo>> {

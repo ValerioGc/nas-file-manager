@@ -57,14 +57,6 @@ pub struct FileEntry {
     pub modified: Option<u64>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct StorageInfo {
-    pub available_bytes: u64,
-    pub total_bytes: u64,
-    pub used_bytes: u64,
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash)]
 #[serde(rename_all = "lowercase")]
 pub enum FileKind {
@@ -342,20 +334,6 @@ impl Filesystem {
     #[cfg(not(target_os = "linux"))]
     pub async fn watch_mounts(self) {}
 
-    pub fn storage_info(&self) -> io::Result<StorageInfo> {
-        if self.nas_mode && self.volumes.is_empty() {
-            return Ok(StorageInfo {
-                available_bytes: 0,
-                total_bytes: 0,
-                used_bytes: 0,
-            });
-        }
-        if !self.volumes.is_empty() {
-            return self.storage_info_for_volumes();
-        }
-        storage_info_for_path(&self.root)
-    }
-
     pub fn volumes(&self) -> Vec<VolumeInfo> {
         self.volumes
             .iter()
@@ -365,30 +343,6 @@ impl Filesystem {
                 kind: volume.kind.clone(),
             })
             .collect()
-    }
-
-    fn storage_info_for_volumes(&self) -> io::Result<StorageInfo> {
-        let mut storage = StorageInfo {
-            available_bytes: 0,
-            total_bytes: 0,
-            used_bytes: 0,
-        };
-        let mut successful_reads = 0;
-        for volume in &self.volumes {
-            if let Ok(info) = storage_info_for_path(&volume.path) {
-                storage.available_bytes =
-                    storage.available_bytes.saturating_add(info.available_bytes);
-                storage.total_bytes = storage.total_bytes.saturating_add(info.total_bytes);
-                storage.used_bytes = storage.used_bytes.saturating_add(info.used_bytes);
-                successful_reads += 1;
-            }
-        }
-        if successful_reads == 0 {
-            return Err(io::Error::other(
-                "unable to read connected volume storage information",
-            ));
-        }
-        Ok(storage)
     }
 
     pub fn list_directory(&self, path: impl AsRef<Path>) -> io::Result<Vec<FileEntry>> {
@@ -1569,92 +1523,6 @@ fn copy_directory(source: &Path, destination: &Path) -> io::Result<()> {
         }
     }
     Ok(())
-}
-
-#[cfg(windows)]
-fn storage_info_for_path(path: &Path) -> io::Result<StorageInfo> {
-    use std::os::windows::ffi::OsStrExt;
-
-    #[link(name = "kernel32")]
-    extern "system" {
-        fn GetDiskFreeSpaceExW(
-            directory_name: *const u16,
-            available_bytes: *mut u64,
-            total_bytes: *mut u64,
-            total_free_bytes: *mut u64,
-        ) -> i32;
-    }
-
-    let mut directory_name = path.as_os_str().encode_wide().collect::<Vec<_>>();
-    directory_name.push(0);
-    let mut available_bytes = 0;
-    let mut total_bytes = 0;
-    let result = unsafe {
-        GetDiskFreeSpaceExW(
-            directory_name.as_ptr(),
-            &mut available_bytes,
-            &mut total_bytes,
-            std::ptr::null_mut(),
-        )
-    };
-    if result == 0 {
-        return Err(io::Error::last_os_error());
-    }
-
-    Ok(StorageInfo {
-        available_bytes,
-        total_bytes,
-        used_bytes: total_bytes.saturating_sub(available_bytes),
-    })
-}
-
-#[cfg(unix)]
-fn storage_info_for_path(path: &Path) -> io::Result<StorageInfo> {
-    let output = std::process::Command::new("df")
-        .args(["-Pk"])
-        .arg(path)
-        .output()?;
-    if !output.status.success() {
-        return Err(io::Error::other(
-            "unable to read filesystem storage information",
-        ));
-    }
-
-    let storage_output = String::from_utf8_lossy(&output.stdout);
-    let line = storage_output
-        .lines()
-        .nth(1)
-        .ok_or_else(|| io::Error::other("invalid filesystem storage information"))?;
-    let columns = line.split_whitespace().collect::<Vec<_>>();
-    let total_blocks = columns
-        .get(1)
-        .ok_or_else(|| io::Error::other("invalid filesystem storage total"))?
-        .parse::<u64>()
-        .map_err(|_| io::Error::other("invalid filesystem storage total"))?;
-    let available_blocks = columns
-        .get(3)
-        .ok_or_else(|| io::Error::other("invalid filesystem storage available"))?
-        .parse::<u64>()
-        .map_err(|_| io::Error::other("invalid filesystem storage available"))?;
-    let total_bytes = total_blocks
-        .checked_mul(1024)
-        .ok_or_else(|| io::Error::other("filesystem storage total is too large"))?;
-    let available_bytes = available_blocks
-        .checked_mul(1024)
-        .ok_or_else(|| io::Error::other("filesystem storage available is too large"))?;
-
-    Ok(StorageInfo {
-        available_bytes,
-        total_bytes,
-        used_bytes: total_bytes.saturating_sub(available_bytes),
-    })
-}
-
-#[cfg(not(any(windows, unix)))]
-fn storage_info_for_path(_path: &Path) -> io::Result<StorageInfo> {
-    Err(io::Error::other(
-        "filesystem storage information is not supported on this platform",
-    ))
 }
 
 #[cfg(test)]

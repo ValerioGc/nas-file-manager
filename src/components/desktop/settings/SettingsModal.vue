@@ -118,13 +118,6 @@ function handleTabKeydown(event: KeyboardEvent, tabIndex: number) {
               testid="settings_confirm_before_delete"
             />
           </SettingsRow>
-          <SettingsRow :title="t.showFreeSpace" :description="t.freeSpaceDescription">
-            <NasSwitch
-              v-model="preferences.showFreeSpace"
-              :label="t.showFreeSpace"
-              testid="settings_show_free_space"
-            />
-          </SettingsRow>
         </SettingsSection>
         <SettingsTrash />
       </div>

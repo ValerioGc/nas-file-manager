@@ -29,14 +29,14 @@ const { activeNavigation, refreshFolders } = useDesktopExplorerContext();
   flex: 1;
   flex-direction: column;
   overflow: hidden;
-  padding: 38px 34px 34px;
+  padding: 14px 24px 24px;
 
   @media (max-width: 900px) {
-    padding: 38px 24px 24px;
+    padding: 14px 18px 18px;
   }
 
   @media (max-width: 720px) {
-    padding: 38px 16px 24px;
+    padding: 12px 12px 18px;
   }
 }
 

@@ -33,7 +33,6 @@ vi.mock('@/services/filesystem', () => ({
 }));
 vi.mock('@/services/nasShell', () => ({ notifyNasShell: vi.fn(() => false) }));
 vi.mock('@/services/shares', () => ({ readShares: vi.fn() }));
-vi.mock('@/composables/useStorage', () => ({ refreshStorage: vi.fn() }));
 let state: ReturnType<typeof appState>;
 let context: DesktopExplorerContext;
 beforeEach(() => {

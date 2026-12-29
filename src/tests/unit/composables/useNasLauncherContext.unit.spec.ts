@@ -1,8 +1,5 @@
 import { expect, it, vi } from 'vitest';
 import { h } from 'vue';
-import { flushPromises } from '@vue/test-utils';
-import { useStorage, refreshStorage } from '@/composables/useStorage';
-import { getStorageInfo } from '@/services/filesystem';
 import {
   useNasLauncherContext,
   nasContextActive,
@@ -10,26 +7,6 @@ import {
 } from '@/composables/useNasLauncherContext';
 import { locale, setLocale } from '@/i18n';
 import { withSetup } from '../../helpers/withSetup';
-vi.mock('@/services/filesystem', () => ({ getStorageInfo: vi.fn() }));
-
-it('loads and refreshes storage, reports errors and always clears loading', async () => {
-  await refreshStorage();
-  const storage = { usedBytes: 25, totalBytes: 100, availableBytes: 75 };
-  vi.mocked(getStorageInfo).mockResolvedValue(storage);
-  const { state } = withSetup(useStorage);
-  expect(state.isLoading.value).toBe(true);
-  await flushPromises();
-  expect(state.storage.value).toEqual(storage);
-  vi.mocked(getStorageInfo).mockRejectedValueOnce(new Error('Offline'));
-  await refreshStorage();
-  expect(state.error.value).toBe('Offline');
-  vi.mocked(getStorageInfo).mockRejectedValueOnce(null);
-  await state.loadStorage();
-  expect(state.error.value).toBeTruthy();
-  expect(state.isLoading.value).toBe(false);
-  await state.loadStorage();
-  expect(state.error.value).toBe('');
-});
 
 it('applies URL and launcher context and unregisters the listener', async () => {
   window.history.replaceState({}, '', '/?lang=it&theme=dark');

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 describe('desktop header structure', () => {
-  it('exposes settings and does not expose account or theme actions', () => {
+  it('leaves the settings to the side menu and does not expose account or theme actions', () => {
     const mainView = fs.readFileSync('src/components/desktop/layout/MainView.vue', 'utf8');
     const header = fs.readFileSync('src/components/desktop/header/DesktopHeader.vue', 'utf8');
     const actionMenu = fs.readFileSync('src/components/desktop/header/ActionMenu.vue', 'utf8');
@@ -15,8 +15,7 @@ describe('desktop header structure', () => {
     expect(mainView).toContain('<DesktopHeader');
     expect(header).not.toContain('<ActionMenu');
     expect(explorerView).toContain('<ActionMenu />');
-    expect(header).toContain("import settingsIcon from '@/assets/icons/settings.svg?url';");
-    expect(header).toContain('@click="openSettings"');
+    expect(header).not.toContain('openSettings');
     expect(actionMenu).toContain('useDesktopExplorerContext');
     expect(actionMenu.match(/toolbar_divider/g)?.length).toBeGreaterThanOrEqual(3);
     expect(actionMenu).toContain('class="toolbar_search"');

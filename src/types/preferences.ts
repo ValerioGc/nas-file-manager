@@ -10,7 +10,6 @@ export interface Preferences {
   detailsInList: boolean;
   generatePreviews: boolean;
   showFileExtensions: boolean;
-  showFreeSpace: boolean;
   showHiddenFiles: boolean;
 }
 

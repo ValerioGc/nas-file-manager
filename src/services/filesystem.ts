@@ -1,7 +1,7 @@
 import { appApiUrl } from '@/services/apiUrl';
 import type { ArchiveRequest, CopyMoveRequest, FileEntry, RenameRequest } from '@/types/files';
 import type { PreviewCacheUsage, PreviewResource, PreviewSize } from '@/types/previews';
-import type { StorageInfo, VolumeInfo } from '@/types/storage';
+import type { VolumeInfo } from '@/types/storage';
 import { toBackendPath, toUiPath } from '@/utils/paths';
 import { reach } from '@/services/reach';
 
@@ -47,10 +47,6 @@ export async function listArchive(path: string, password?: string): Promise<File
   };
   const result = await requestJson<FileEntry[]>('api/archives/list', 'POST', request);
   return result.map(toUiEntry);
-}
-
-export async function getStorageInfo(): Promise<StorageInfo> {
-  return request<StorageInfo>('api/storage');
 }
 
 export async function listVolumes(): Promise<VolumeInfo[]> {

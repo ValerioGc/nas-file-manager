@@ -37,7 +37,7 @@ test('requests the Explorer API through the launcher prefix inside its frame', a
     page.frameLocator('#launcher-explorer-test').getByRole('button', { name: 'Documents' }).first(),
   ).toBeVisible();
   await expect.poll(() => apiPaths).toContain('/apps/nas-file-manager/api/files');
-  expect(apiPaths).toContain('/apps/nas-file-manager/api/storage');
+  expect(apiPaths).toContain('/apps/nas-file-manager/api/volumes');
 });
 
 test('the packaged bundle keeps API requests under Explorer even when the page path is root', async ({
@@ -96,7 +96,7 @@ test('the packaged bundle keeps API requests under Explorer even when the page p
       .evaluate((button) => getComputedStyle(button).borderTopWidth),
   ).toBe('0px');
   expect(apiPaths).toContain('/apps/nas-file-manager/api/files');
-  expect(apiPaths).toContain('/apps/nas-file-manager/api/storage');
+  expect(apiPaths).toContain('/apps/nas-file-manager/api/volumes');
   expect(rootApiPaths).toEqual([]);
 
   await page.locator('.sidebar').getByRole('button', { name: 'Documents', exact: true }).click();
@@ -431,14 +431,11 @@ test('disables view changes for empty search results and empty favorites', async
   const aside = await page.locator('.sidebar').boundingBox();
   const navigation = await page.locator('.navigation').boundingBox();
   const control = await toggle.boundingBox();
-  expect(navigation!.y - aside!.y).toBeLessThanOrEqual(16);
-  expect(control!.y).toBeLessThan(navigation!.y + control!.height);
-  const label = await page
-    .locator('.navigation .nav_item')
-    .filter({ hasText: 'All files' })
-    .locator('.sidebar_label')
-    .boundingBox();
-  expect(label!.x + label!.width).toBeLessThan(control!.x);
+  const space = navigation!.y - (control!.y + control!.height);
+  expect(space).toBeGreaterThanOrEqual(6);
+  expect(space).toBeLessThanOrEqual(12);
+  const settings = await page.getByTestId('open_settings').boundingBox();
+  expect(aside!.y + aside!.height - (settings!.y + settings!.height)).toBeLessThanOrEqual(12);
   await page.mouse.move(0, 0);
   const background = await toggle.evaluate((element) => getComputedStyle(element).backgroundColor);
   const color = await toggle.evaluate((element) => getComputedStyle(element).color);

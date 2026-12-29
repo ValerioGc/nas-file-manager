@@ -31,7 +31,6 @@ import { loadShares, useShares } from '@/composables/useShares';
 import { loadTrashSettings } from '@/composables/useTrash';
 import { useLoading } from '@/composables/useLoading';
 import { usePersistentRef, usePreferences } from '@/composables/usePreferences';
-import { refreshStorage } from '@/composables/useStorage';
 import { useMediaQuery } from '@/composables/useViewport';
 import { useI18n } from '@/i18n';
 import { reportSuccess } from '@/services/notices';
@@ -146,7 +145,6 @@ const {
 } = useFileOperations(async () => {
   await load(selectedFolderPath.value);
   await loadFolderTree();
-  await refreshStorage();
   if (sharesOverview.value.shares.length > 0) {
     await loadShares();
   }
@@ -168,7 +166,6 @@ const {
   },
   changed: async () => {
     await load(selectedFolderPath.value);
-    await refreshStorage();
   },
 });
 
@@ -178,7 +175,6 @@ const { progress: cloudProgress, resume: resumeCloudRestore } = useCloud();
 async function cloudRestored(message: string, encrypted: string[]) {
   notice.value = message;
   await loadFolderTree();
-  await refreshStorage();
   if (encrypted.length > 0) {
     await decryptFiles(encrypted.map((path) => ({ path })));
   }
@@ -318,10 +314,7 @@ provideDesktopExplorerContext({
   openEncrypted,
   selectNavigation,
   openSettings: () => (isSettingsOpen.value = true),
-  refreshFolders: async () => {
-    await loadFolderTree();
-    await refreshStorage();
-  },
+  refreshFolders: loadFolderTree,
   openSidebar: () => (isSidebarOpen.value = true),
   moveFilesToDestination,
   pasteClipboard,

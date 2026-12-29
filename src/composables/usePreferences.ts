@@ -14,7 +14,6 @@ const defaultPreferences: Preferences = {
   detailsInList: true,
   generatePreviews: true,
   showFileExtensions: true,
-  showFreeSpace: true,
   showHiddenFiles: false,
 };
 const themeModes: ThemeMode[] = ['auto', 'dark', 'light'];
