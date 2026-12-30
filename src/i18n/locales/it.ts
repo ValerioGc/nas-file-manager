@@ -304,7 +304,6 @@ export const it = {
   cipherDecrypted: 'File decifrati ({count})',
   cipherStopped: 'Operazione interrotta. I file già elaborati restano come sono.',
   cipherPartial: '{failed} file su {total} non elaborati. {reason}',
-  cipherInMemory: 'Aperto solo in memoria, nessuna copia in chiaro sul disco.',
   cipherNoPreview:
     'Anteprima non disponibile per questo tipo di file. Per aprirlo è necessario decifrarlo.',
   cipherWrongPassword: 'Password errata',

@@ -301,7 +301,6 @@ export const en = {
   cipherDecrypted: 'Files decrypted ({count})',
   cipherStopped: 'Operation stopped. The files already processed stay as they are.',
   cipherPartial: '{failed} of {total} files not processed. {reason}',
-  cipherInMemory: 'Opened in memory only, no unencrypted copy on the disk.',
   cipherNoPreview: 'Preview not available for this file type. It has to be decrypted to be opened.',
   cipherWrongPassword: 'Wrong password',
   cipherPasswordRequired: 'The password is required',

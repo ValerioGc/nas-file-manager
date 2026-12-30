@@ -108,7 +108,7 @@ it('shows images and text opened in memory, and says when a file cannot be shown
   expect(wrapper.get('[data-testid="encrypted_preview_image"]').attributes('src')).toBe(
     'blob:shown',
   );
-  expect(wrapper.text()).toContain('Opened in memory only');
+  expect(wrapper.get('header').text()).toBe('photo.jpg');
   await wrapper.setProps({ content: { name: 'icon.svg', blob: new Blob(['<svg/>']) } });
   expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:shown');
   await wrapper.setProps({ content: { name: 'note.txt', blob: new Blob(['plain text']) } });

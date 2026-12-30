@@ -76,7 +76,6 @@ onBeforeUnmount(release);
       <img class="encrypted_preview_icon" :src="unlockIcon" alt="" aria-hidden="true" />
       <div class="encrypted_preview_title">
         <h2 class="nas_selectable" :title="content?.name">{{ content?.name }}</h2>
-        <p>{{ t.cipherInMemory }}</p>
       </div>
       <button
         class="icon_button"
@@ -129,20 +128,10 @@ onBeforeUnmount(release);
   flex: 1;
   min-width: 0;
 
-  h2,
-  p {
-    margin: 0;
-  }
-
   h2 {
     @extend %text_ellipsis;
+    margin: 0;
     font-size: 18px;
-  }
-
-  p {
-    margin-top: 2px;
-    color: var(--muted);
-    font-size: 12px;
   }
 }
 
