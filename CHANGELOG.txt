@@ -2,6 +2,12 @@
 
 All notable changes to nas-file-manager are documented in this file.
 
+## [0.9.16]
+
+### Changed
+
+- Remove 'cipherInMemory' text from EncryptedPreview and localization files.
+
 ## [0.9.15]
 
 ### Added
